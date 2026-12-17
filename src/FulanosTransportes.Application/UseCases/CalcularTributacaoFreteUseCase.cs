@@ -48,6 +48,7 @@ public sealed class CalcularTributacaoFreteUseCase
             TpDoc: "57",
             CRT: "1",
             TpRegimeIBSCBS: null,
+            TpEnteGov: null,
             AliquotasEfetivas: MapAliquotas(request.AliquotasEfetivas),
             Itens:
             [
@@ -178,4 +179,5 @@ public sealed class CalcularTributacaoFreteUseCase
     private static CalcularTributacaoFreteResponse MontarResposta(OperacaoFrete e, object? resultado, IReadOnlyList<ErroAplicacaoDto> erros)
         => new(e.Id, e.Status.ToString(), e.DataOperacao, e.TpDoc, e.CAtivSn, e.BaseCalculo, e.TotalCbs, e.TotalIbs, e.TotalTributos, e.CalculadoraVersaoApp, e.CalculadoraVersaoDb, resultado, erros);
 }
+
 
