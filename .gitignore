@@ -1,0 +1,50 @@
+# Arquivos e diretórios ignorados pelo Git - Fulanos Transportes Nacionais LTDA
+
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+*.pem
+
+# .NET / Visual Studio / Rider
+bin/
+obj/
+out/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.PublishSettings
+TestResults/
+coverage/
+
+# Node.js / Playwright / TypeScript
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+*.tsbuildinfo
+
+# Bancos locais e artefatos SQL Server / SQLite
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+*.ndf
+
+# Logs e arquivos temporários
+logs/
+*.log
+tmp/
+temp/
+.DS_Store
+Thumbs.db
