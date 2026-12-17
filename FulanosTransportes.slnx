@@ -1,0 +1,8 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FulanosTransportes.Api/FulanosTransportes.Api.csproj" />
+    <Project Path="src/FulanosTransportes.Application/FulanosTransportes.Application.csproj" />
+    <Project Path="src/FulanosTransportes.Domain/FulanosTransportes.Domain.csproj" />
+    <Project Path="src/FulanosTransportes.Infrastructure/FulanosTransportes.Infrastructure.csproj" />
+  </Folder>
+</Solution>
