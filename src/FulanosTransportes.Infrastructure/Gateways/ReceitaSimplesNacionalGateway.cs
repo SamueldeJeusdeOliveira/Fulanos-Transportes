@@ -22,17 +22,7 @@ public sealed class ReceitaSimplesNacionalGateway : ICalculadoraFiscalGateway
         {
             json = JsonSerializer.Deserialize<object>(body);
             using var doc = JsonDocument.Parse(body);
-            if (doc.RootElement.TryGetProperty("errors", out var errs) && errs.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var e in errs.EnumerateArray())
-                {
-                    erros.Add(new CalculadoraErro(
-                        e.TryGetProperty("code", out var c) ? c.GetString() ?? "VSN-UNKNOWN" : "VSN-UNKNOWN",
-                        e.TryGetProperty("title", out var t) ? t.GetString() ?? "Erro na calculadora fiscal." : "Erro na calculadora fiscal.",
-                        e.TryGetProperty("pointer", out var p) ? p.GetString() : null,
-                        e.TryGetProperty("detail", out var d) ? d.GetString() : null));
-                }
-            }
+            ExtrairErros(doc.RootElement, erros);
         }
         catch
         {
@@ -41,6 +31,35 @@ public sealed class ReceitaSimplesNacionalGateway : ICalculadoraFiscalGateway
 
         var versao = await ObterVersaoSafeAsync(cancellationToken);
         return new CalculadoraFiscalResultado(response.IsSuccessStatusCode, (int)response.StatusCode, body, json, erros, versao?.VersaoApp, versao?.VersaoDb);
+    }
+
+    private static void ExtrairErros(JsonElement root, List<CalculadoraErro> erros)
+    {
+        if (root.TryGetProperty("errors", out var errs) && errs.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var e in errs.EnumerateArray()) AdicionarErro(erros, e);
+        }
+
+        if (root.TryGetProperty("objetos", out var objetos) && objetos.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var obj in objetos.EnumerateArray())
+            {
+                if (obj.TryGetProperty("erros", out var objErros) && objErros.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var e in objErros.EnumerateArray()) AdicionarErro(erros, e);
+                }
+            }
+        }
+    }
+
+    private static void AdicionarErro(List<CalculadoraErro> erros, JsonElement e)
+    {
+        var codigo = e.TryGetProperty("code", out var c) ? c.GetString() ?? "VSN-UNKNOWN" : "VSN-UNKNOWN";
+        var mensagem = e.TryGetProperty("title", out var t) ? t.GetString() ?? "Erro na calculadora fiscal." : "Erro na calculadora fiscal.";
+        var campo = e.TryGetProperty("pointer", out var p) ? p.GetString() : null;
+        var detalhe = e.TryGetProperty("detail", out var d) ? d.GetString() : null;
+        if (!erros.Any(x => x.Codigo == codigo && x.Campo == campo && x.Detalhe == detalhe))
+            erros.Add(new CalculadoraErro(codigo, mensagem, campo, detalhe));
     }
 
     public async Task<CalculadoraVersaoInfo?> ObterVersaoAsync(CancellationToken cancellationToken)

@@ -48,4 +48,21 @@ test.describe('Calculo de tributacao de frete CT-e (Simples Nacional)', () => {
     expect(body.status).toBe('ErroIntegracao');
     expect(body.erros.some((e: { codigo: string }) => e.codigo === 'VSN-015')).toBe(true);
   });
+
+  test('deve mapear VSN-022 quando cClassTrib incompativel com tpDoc @negative @integration-real', async ({ request }) => {
+    const payload = payloadValidoCte({ cClassTrib: '200049', operacaoIdExterno: `e2e-vsn022-${Date.now()}` });
+    const post = await request.post('/api/v1/operacoes-frete/calcular-tributacao', { data: payload });
+    expect(post.status()).toBe(422);
+    const body = await post.json();
+    expect(body.status).toBe('Inconsistente');
+    expect(body.erros.some((e: { codigo: string }) => e.codigo === 'VSN-022')).toBe(true);
+    expect(body.operacaoId).toBeTruthy();
+  });
+
+  test('deve retornar 404 para operacao inexistente @negative @api', async ({ request }) => {
+    const get = await request.get('/api/v1/operacoes-frete/00000000-0000-0000-0000-000000000000');
+    expect(get.status()).toBe(404);
+    const body = await get.json();
+    expect(body.status).toBe(404);
+  });
 });
