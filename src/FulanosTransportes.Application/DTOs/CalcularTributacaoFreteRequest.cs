@@ -1,20 +1,20 @@
-namespace FulanosTransportes.Application.DTOs;
+﻿namespace FulanosTransportes.Application.DTOs;
 
 public sealed record CalcularTributacaoFreteRequest(
     string? OperacaoIdExterno,
     DateOnly DataOperacao,
-    string CClassTrib,
+    string? CClassTrib,
     string? Ncm,
     decimal BaseCalculo,
     decimal ValorImpostoSeletivo,
-    ClienteRequest Cliente,
-    LocalRequest Origem,
-    LocalRequest Destino,
-    AliquotasEfetivasRequest AliquotasEfetivas
+    ClienteRequest? Cliente,
+    LocalRequest? Origem,
+    LocalRequest? Destino,
+    AliquotasEfetivasRequest? AliquotasEfetivas
 );
 
-public sealed record ClienteRequest(string Nome, string Documento);
-public sealed record LocalRequest(string Uf, string Municipio);
+public sealed record ClienteRequest(string? Nome, string? Documento);
+public sealed record LocalRequest(string? Uf, string? Municipio);
 
 public sealed record AliquotasEfetivasRequest(
     bool? FatorR,

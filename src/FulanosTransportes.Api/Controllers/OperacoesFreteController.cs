@@ -11,10 +11,17 @@ public sealed class OperacoesFreteController : ControllerBase
 {
     [HttpPost("calcular-tributacao")]
     public async Task<IActionResult> Calcular(
-        [FromBody] CalcularTributacaoFreteRequest request,
+        [FromBody] CalcularTributacaoFreteRequest? request,
         [FromServices] CalcularTributacaoFreteUseCase useCase,
         CancellationToken cancellationToken)
     {
+        if (request is null)
+        {
+            return BadRequest(new CalcularTributacaoFreteResponse(
+                Guid.Empty, "Invalido", default, "57", "05", 0, null, null, null, null, null, null,
+                [new ErroAplicacaoDto("FT-VAL-000", "Body da requisição é obrigatório.")]));
+        }
+
         var (response, statusCode) = await useCase.ExecuteAsync(request, cancellationToken);
         return StatusCode(statusCode, response);
     }
