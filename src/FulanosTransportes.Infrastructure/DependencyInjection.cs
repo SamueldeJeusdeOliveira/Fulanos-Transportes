@@ -12,7 +12,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var cs = configuration.GetConnectionString("SqlServer")
-                 ?? "Server=localhost,1433;Database=FulanosTransportesDb;User Id=sa;Password=TroqueEstaSenhaForte@2026!;TrustServerCertificate=True;";
+                 ?? "Server=localhost,1433;Database=FulanosTransportesDb;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;Encrypt=False;";
 
         services.AddDbContext<FulanosDbContext>(opt => opt.UseSqlServer(cs));
         services.AddScoped<IOperacaoFreteRepository, OperacaoFreteRepository>();
@@ -28,3 +28,4 @@ public static class DependencyInjection
         return services;
     }
 }
+
