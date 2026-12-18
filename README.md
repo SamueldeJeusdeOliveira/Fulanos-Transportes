@@ -1,6 +1,6 @@
 ﻿# Fulanos Transportes Nacionais LTDA — API de cálculo fiscal de frete (MVP)
 
-[![ci](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml/badge.svg?branch=chore%2Fsetup-inicial-projeto)](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml)
+[![ci](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml)
 
 API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodoviário (empresa fictícia, **Simples Nacional**) e calcular tributação CBS/IBS por integração real com a **calculadora oficial da Receita Federal (RTC Simples Nacional)**.
 
@@ -13,7 +13,8 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
   - Persiste operação e resultado no SQL Server
   - Retorna resultado normalizado + erros rastreáveis
 - `GET /api/v1/operacoes-frete/{id}` — consulta operação persistida
-- `GET /health` — health da API
+- `GET /health` — liveness da API (sem consultar dependências)
+- `GET /health/ready` — readiness real de SQL Server e calculadora oficial (200 saudável; 503 degradado/indisponível, com versão da calculadora)
 
 ## Stack
 - .NET 11 / ASP.NET Core Web API

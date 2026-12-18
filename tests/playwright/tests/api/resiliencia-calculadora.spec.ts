@@ -77,12 +77,15 @@ async function pararProcesso(proc: ChildProcess): Promise<void> {
 }
 
 test.describe('Resiliencia da integracao fiscal @resilience @negative', () => {
-  test('deve retornar erro controlado quando calculadora fiscal estiver indisponivel', async () => {
+  test('deve retornar erro controlado e marcar readiness como indisponivel quando calculadora fiscal estiver indisponivel', async () => {
     const { proc, baseURL, logs } = await iniciarApiIndisponivelCalc();
     try {
       const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { 'Content-Type': 'application/json' } });
       const response = await ctx.post('/api/v1/operacoes-frete/calcular-tributacao', { data: payloadValidoCte({ operacaoIdExterno: `res-${Date.now()}` }) });
       const body = await response.json();
+
+      const readiness = await ctx.get('/health/ready');
+      const readinessBody = await readiness.json();
       await ctx.dispose();
 
       expect([502, 503, 504]).toContain(response.status());
@@ -90,6 +93,11 @@ test.describe('Resiliencia da integracao fiscal @resilience @negative', () => {
       expect(Array.isArray(body.erros)).toBe(true);
       expect(body.erros.length).toBeGreaterThan(0);
       expect(['FT-INT-INSTABILIDADE', 'FT-INT-TIMEOUT']).toContain(body.erros[0].codigo);
+
+      expect(readiness.status()).toBe(503);
+      expect(readinessBody.status).toBe('Unhealthy');
+      expect(readinessBody.checks.sqlserver.status).toBe('Healthy');
+      expect(readinessBody.checks['calculadora-fiscal'].status).toBe('Unhealthy');
     } catch (err) {
       console.error('Logs da API (resiliencia):\n' + logs.slice(-60).join(''));
       throw err;

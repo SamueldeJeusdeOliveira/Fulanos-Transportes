@@ -2,7 +2,10 @@
 using FulanosTransportes.Application.UseCases;
 using FulanosTransportes.Infrastructure;
 using FulanosTransportes.Infrastructure.Data;
+using FulanosTransportes.Infrastructure.HealthChecks;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +17,9 @@ builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(options 
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<CalcularTributacaoFreteUseCase>();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["dependencia"])
+    .AddCheck<CalculadoraFiscalHealthCheck>("calculadora-fiscal", tags: ["dependencia"]);
 
 var app = builder.Build();
 
@@ -46,9 +51,42 @@ app.UseExceptionHandler(errorApp =>
 });
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+// Liveness: não consulta dependências para não transformar falha externa em reinício da API.
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("dependencia"),
+    ResultStatusCodes = new Dictionary<HealthStatus, int>
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    },
+    ResponseWriter = WriteReadinessResponseAsync
+});
 
 app.Run();
+
+static async Task WriteReadinessResponseAsync(HttpContext context, HealthReport report)
+{
+    context.Response.ContentType = "application/json";
+
+    var checks = report.Entries.ToDictionary(
+        entry => entry.Key,
+        entry => new
+        {
+            status = entry.Value.Status.ToString(),
+            description = entry.Value.Description,
+            data = entry.Value.Data
+        });
+
+    await context.Response.WriteAsJsonAsync(new
+    {
+        status = report.Status.ToString(),
+        totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
+        checks
+    });
+}
 
 static async Task AplicarMigracoesComBaselineAsync(FulanosDbContext db)
 {

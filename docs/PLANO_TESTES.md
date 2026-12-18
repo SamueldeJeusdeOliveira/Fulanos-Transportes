@@ -5,7 +5,7 @@ Validar o MVP da API Fulanos Transportes (cálculo de tributação de frete CT-e
 
 ## 2. Escopo
 ### Em escopo
-- API própria (ASP.NET Core) — endpoints de cálculo/consulta/health.
+- API própria (ASP.NET Core) — endpoints de cálculo/consulta, liveness (`/health`) e readiness de dependências (`/health/ready`).
 - Integração real local com calculadora oficial Simples Nacional (`nao-assistido`) em Docker.
 - Persistência real em SQL Server Docker.
 - Contratos, cenários negativos, mapeamento de erros VSN, resiliência controlada.
@@ -21,7 +21,7 @@ Validar o MVP da API Fulanos Transportes (cálculo de tributação de frete CT-e
 - **Complementar (não concorrente):** análise estática/SAST/dependências pode ser adicionada no CI, sem virar framework de teste funcional.
 
 ## 4. Tipos de teste
-- `@smoke`: health e cálculo mínimo real.
+- `@smoke`: liveness, readiness de dependências reais e cálculo mínimo real.
 - `@api`: comportamento HTTP/JSON da API própria.
 - `@contract`: schema/estrutura de request/response/erros.
 - `@integration-real`: fluxo real API própria + SQL Server + calculadora oficial.

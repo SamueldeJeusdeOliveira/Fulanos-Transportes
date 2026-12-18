@@ -17,7 +17,7 @@ API empresarial para simular operação de frete rodoviário de cargas (Simples 
 | RF-001 | Calcular tributação de operação de frete (CT-e/57, Simples Nacional) via calculadora oficial real | Dado payload válido e data vigente, API chama calculadora real, retorna resultado normalizado (estado por item, CBS/IBS/total, metadados da calculadora) com status 200/201 conforme contrato; erros fiscais mapeados | Alta |
 | RF-002 | Persistir operação de frete e resultado do cálculo | Após cálculo, operação recebe ID único e é salva no SQL Server com dados de entrada resumidos, resultado, status e timestamps; falha de persistência não gera falso sucesso | Alta |
 | RF-003 | Consultar operação de frete por ID | `GET` por ID retorna operação persistida com status e resultado; ID inexistente retorna 404 padronizado | Alta |
-| RF-004 | Expor saúde da aplicação e dependências | Endpoint de health indica estado da API e dependências (SQL Server, calculadora fiscal) de forma objetiva | Média |
+| RF-004 | Expor saúde da aplicação e dependências | `GET /health` responde liveness da API (200 sem consultar dependências); `GET /health/ready` consulta SQL Server e calculadora oficial reais, responde 200 quando saudáveis e 503 quando degradados/indisponíveis, com status por dependência e versão da calculadora | Média |
 | RF-005 | Mapear erros da calculadora para contrato da API | Erros VSN/HTTP/timeout/indisponibilidade retornam ProblemDetails/erro padronizado com código interno, mensagem, detalhe rastreável e status adequado | Alta |
 
 ## Requisitos Não Funcionais (RNF)
