@@ -52,6 +52,13 @@ app.Run();
 
 static async Task AplicarMigracoesComBaselineAsync(FulanosDbContext db)
 {
+    // Banco ainda não existe (volume limpo): MigrateAsync cria o database e aplica a migration inicial.
+    if (!await db.Database.CanConnectAsync())
+    {
+        await db.Database.MigrateAsync();
+        return;
+    }
+
     var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
     if (pending.Count == 0) return;
 
