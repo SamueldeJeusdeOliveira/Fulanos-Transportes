@@ -1,0 +1,46 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: fulanos-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD no arquivo .env}"
+    ports:
+      - "${SQLSERVER_PORT:-1433}:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\""
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - fulanos-network
+    restart: unless-stopped
+
+  calculadora-fiscal:
+    build:
+      context: ./docker/calculadora-fiscal
+      dockerfile: Dockerfile
+    container_name: fulanos-calculadora-fiscal
+    ports:
+      - "${CALCULADORA_FISCAL_PORT:-8082}:8082"
+      - "${CALCULADORA_FISCAL_METRICS_PORT:-9103}:9103"
+    networks:
+      - fulanos-network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+    name: fulanos-sqlserver-data
+
+networks:
+  fulanos-network:
+    name: fulanos-network
+    driver: bridge

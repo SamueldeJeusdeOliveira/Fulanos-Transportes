@@ -1,0 +1,93 @@
+﻿name: ci
+
+on:
+  push:
+    branches: [ main, chore/setup-inicial-projeto ]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      MSSQL_SA_PASSWORD: StrongP@ssw0rd!2026
+      ConnectionStrings__SqlServer: Server=localhost,1433;Database=FulanosTransportesDb;User Id=sa;Password=StrongP@ssw0rd!2026;TrustServerCertificate=True;Encrypt=False;
+      CalculadoraFiscal__BaseUrl: http://localhost:8082
+      ASPNETCORE_URLS: http://localhost:5080
+      PLAYWRIGHT_BASE_URL: http://localhost:5080
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+          dotnet-quality: 'preview'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Subir dependências (Docker)
+        run: docker compose up -d --build
+
+      - name: Aguardar SQL Server
+        run: |
+          for i in {1..40}; do
+            if docker exec fulanos-sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1; then
+              echo "SQL Server pronto"; exit 0; fi
+            sleep 3
+          done
+          echo "SQL Server não ficou pronto"; docker logs fulanos-sqlserver --tail 100; exit 1
+
+      - name: Aguardar calculadora fiscal
+        run: |
+          for i in {1..60}; do
+            if curl -fsS http://localhost:9103/health >/dev/null; then
+              echo "Calculadora pronta"; exit 0; fi
+            sleep 3
+          done
+          echo "Calculadora não ficou pronta"; docker logs fulanos-calculadora-fiscal --tail 200; exit 1
+
+      - name: Build .NET
+        run: dotnet build FulanosTransportes.slnx -c Release
+
+      - name: Iniciar API
+        run: |
+          dotnet run --project src/FulanosTransportes.Api/FulanosTransportes.Api.csproj -c Release --no-launch-profile > api.log 2>&1 &
+          echo $! > api.pid
+
+      - name: Aguardar API
+        run: |
+          for i in {1..60}; do
+            if curl -fsS http://localhost:5080/health >/dev/null; then
+              echo "API pronta"; exit 0; fi
+            sleep 2
+          done
+          echo "API não ficou pronta"; tail -n 200 api.log || true; exit 1
+
+      - name: Instalar dependências Playwright
+        working-directory: tests/playwright
+        run: npm ci
+
+      - name: Executar testes Playwright
+        working-directory: tests/playwright
+        run: npx playwright test --reporter=list
+
+      - name: Upload relatório Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/playwright/playwright-report/
+          if-no-files-found: ignore
+
+      - name: Logs da API (falha)
+        if: failure()
+        run: tail -n 200 api.log || true
+
+      - name: Derrubar containers
+        if: always()
+        run: docker compose down -v
