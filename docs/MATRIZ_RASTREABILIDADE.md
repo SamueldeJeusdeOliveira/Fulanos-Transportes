@@ -1,15 +1,21 @@
-﻿# Matriz de Rastreabilidade â€” MVP
+﻿# Matriz de Rastreabilidade — MVP
 
-| Requisito | Regra/critÃ©rio | CenÃ¡rio de teste | Tipo | AutomaÃ§Ã£o (Playwright) | EvidÃªncia | Status |
+> Evidências: automação exclusiva **Playwright + TypeScript**, API .NET real, SQL Server Docker e calculadora oficial da Receita Federal em Docker. Execução local em 2026-12-18: **7 passed**. CI: `.github/workflows/ci.yml`.
+
+| Requisito | Regra/critério | Cenário de teste | Tags | Automação (Playwright) | Evidência | Status |
 |---|---|---|---|---|---|---|
-| RF-001 | Calcular CT-e 57 vÃ¡lido com data vigente | Calcular operaÃ§Ã£o com payload vÃ¡lido e receber tributaÃ§Ã£o calculada | @integration-real @smoke | `tests/api/calcular-tributacao.spec.ts` (planejado) | A coletar | Pendente |
-| RF-001/RF-005 | Mapear VSN-015 data nÃ£o vigente | Enviar data 2026-12-17 para tpDoc 57 e receber erro rastreÃ¡vel | @negative @contract | `tests/api/calcular-tributacao-negativos.spec.ts` (planejado) | A coletar | Pendente |
-| RF-001/RF-005 | Mapear VSN-022 cClassTrib incompatÃ­vel | Enviar cClassTrib incompatÃ­vel e receber erro mapeado | @negative | `tests/api/calcular-tributacao-negativos.spec.ts` (planejado) | A coletar | Pendente |
-| RF-002 | Persistir operaÃ§Ã£o e resultado | Calcular com sucesso e validar registro no retorno/consulta | @integration-real | `tests/api/operacoes-persistencia.spec.ts` (planejado) | A coletar | Pendente |
-| RF-003 | Consultar por ID | Buscar operaÃ§Ã£o existente apÃ³s cÃ¡lculo | @api @integration-real | `tests/api/consultar-operacao.spec.ts` (planejado) | A coletar | Pendente |
-| RF-003 | ID inexistente | Buscar ID inexistente retorna 404 | @negative | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Execução Playwright local 2026-12-17 | Concluído |
-| RF-004 | Health da API | GET /health retorna status esperado | @smoke @api | `tests/playwright/tests/api/health.spec.ts` | Execução Playwright local 2026-12-17 | Concluído |
-| RNF-001 | ValidaÃ§Ã£o de entrada | Campos obrigatÃ³rios ausentes retornam 400 | @negative | `tests/api/validacao-entrada.spec.ts` (planejado) | A coletar | Pendente |
-| RNF-002 | Timeout/indisponibilidade calculadora | Simular indisponibilidade e receber 503/504 mapeado | @resilience @negative | `tests/playwright/tests/api/resiliencia-calculadora.spec.ts` | Execução Playwright local 2026-12-18 (7 passed total) | Concluído |
-| RNF-006 | Suite Playwright exclusiva/configurada | ExecuÃ§Ã£o local/CI com relatÃ³rio | @regression | `playwright.config.ts` + scripts npm | A coletar | Pendente |
-
+| RF-001 | Calcular tributação de frete CT-e 57 (Simples Nacional) com integração real | Payload vigente (`2027-01-01`), `cAtivSN=05`, `cClassTrib=000001`, NCM `01012100`; retorno CBS 10 / IBS 1 / total 11 | `@integration-real @smoke` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RF-001 / RF-005 | VSN-015 (data não vigente) mapeado para erro rastreável | Enviar `2026-12-17` para tpDoc 57 e receber erro com código VSN original | `@negative @contract` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RF-001 / RF-005 | VSN-022 (`cClassTrib` incompatível) extraído de `objetos[].erros` | Enviar classificação incompatível e receber erro mapeado | `@negative @contract` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RF-002 | Persistir operação e resultado | Após cálculo, retornar ID e gravar registro consultável no SQL Server | `@integration-real` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RF-003 | Consultar operação por ID | `GET` com ID retornado pelo cálculo retorna 200 com status/resultado | `@api @integration-real` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RF-003 | ID inexistente retorna 404 padronizado | `GET` com GUID inexistente | `@negative @api` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RF-004 | Expor saúde da aplicação | `GET /health` retorna 200/`Healthy` | `@smoke @api` | `tests/playwright/tests/api/health.spec.ts` | Playwright local 2026-12-18 + CI | Concluído (liveness da API; dependências ainda sem check dedicado) |
+| RF-005 | Erro controlado quando a calculadora está indisponível | API isolada com base URL inválida/timeout curto retorna 502/503/504 com `status=ErroIntegracao` | `@resilience @negative` | `tests/playwright/tests/api/resiliencia-calculadora.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RNF-001 | Validação de entrada (fail fast) | Payload obrigatório ausente/inválido retorna 400 sem chamar a calculadora | `@negative` | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RNF-002 | Integração isolada por gateway | `ICalculadoraFiscalGateway` / `ReceitaSimplesNacionalGateway`; domínio sem dependência HTTP | `@architecture` | Inspeção de código + testes de integração via API | `src/FulanosTransportes.Infrastructure/Gateways/ReceitaSimplesNacionalGateway.cs` | Concluído (sem teste unitário dedicado ao adapter) |
+| RNF-003 | Resiliência mínima | Timeout configurável, `CancellationToken`, tratamento de 4xx/5xx/JSON inválido sem retry cego | `@resilience` | `tests/playwright/tests/api/resiliencia-calculadora.spec.ts` | Playwright local 2026-12-18 + CI | Concluído |
+| RNF-005 | Segurança básica | Sem segredos no repo/erros sem stack trace/config por ambiente | `@security` | Revisão de `.env.example`, `Program.cs` e respostas de erro | Config por ambiente; senha removida do `appsettings` | Concluído com ressalva histórica (commit antigo contém senha de exemplo; não reescrito) |
+| RNF-006 | Suite Playwright+TS exclusiva com evidências | Execução local e no CI, relatório HTML quando aplicável | `@regression` | `playwright.config.ts`, `package.json`, `.github/workflows/ci.yml` | 7 passed local + artefato `playwright-report` no CI | Concluído |
+| RNF-007 | Documentação e rastreabilidade | Requisitos, regras, riscos, limitações e decisões registrados | `@docs` | `docs/REQUISITOS.md`, `docs/REGRAS_NEGOCIO.md`, `docs/RISCOS.md`, `docs/LIMITACOES_INTEGRACAO_CALCULADORA_RF.md`, `docs/ADR/` | Este documento + handoff | Concluído |
+| INF-001 | Schema versionado com EF Core Migrations | Startup aplica migration inicial; banco legado via `EnsureCreated` recebe baseline; database novo é criado por `MigrateAsync` | `@infra @regression` | Indireto: subida da API + suíte Playwright (persistência/consulta) | `dotnet-ef migrations list`; `/health` 200 em banco legado e em database novo; `__EFMigrationsHistory` com migration inicial; 7 passed locais; CI run `50283354692` verde | Concluído (após correção 4060 em volume limpo) |
