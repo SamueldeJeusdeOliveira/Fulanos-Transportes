@@ -62,8 +62,8 @@ jobs:
       - name: Aguardar API
         run: |
           for i in {1..60}; do
-            if curl -fsS http://localhost:5080/health >/dev/null; then
-              echo "API pronta"; exit 0; fi
+            if curl -fsS http://localhost:5080/health >/dev/null && curl -fsS http://localhost:5080/health/ready >/dev/null; then
+              echo "API pronta (liveness + readiness)"; exit 0; fi
             sleep 2
           done
           echo "API não ficou pronta"; tail -n 200 api.log || true; exit 1
