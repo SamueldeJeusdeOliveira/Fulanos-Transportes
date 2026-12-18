@@ -23,7 +23,7 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
-          dotnet-quality: preview
+          dotnet-quality: 'preview'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
