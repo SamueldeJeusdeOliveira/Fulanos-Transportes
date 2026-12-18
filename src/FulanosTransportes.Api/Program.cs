@@ -21,7 +21,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<FulanosDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await AplicarMigracoesComBaselineAsync(db);
 }
 
 if (app.Environment.IsDevelopment())
@@ -50,5 +50,56 @@ app.MapHealthChecks("/health");
 
 app.Run();
 
-public partial class Program { }
+static async Task AplicarMigracoesComBaselineAsync(FulanosDbContext db)
+{
+    var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+    if (pending.Count == 0) return;
 
+    // Compatibilidade: bancos criados no MVP anterior via EnsureCreated não possuem histórico de migrations.
+    const string initialMigration = "20261218105330_InitialOperacoesFrete";
+    const string productVersion = "11.0.1";
+    if (pending.Contains(initialMigration))
+    {
+        var conn = db.Database.GetDbConnection();
+        await conn.OpenAsync();
+        try
+        {
+            static async Task<bool> ExisteTabelaAsync(System.Data.Common.DbConnection c, string nome)
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "SELECT CASE WHEN OBJECT_ID(@n, 'U') IS NULL THEN 0 ELSE 1 END";
+                var p = cmd.CreateParameter();
+                p.ParameterName = "@n";
+                p.Value = nome;
+                cmd.Parameters.Add(p);
+                var value = await cmd.ExecuteScalarAsync();
+                return Convert.ToInt32(value) == 1;
+            }
+
+            var temTabelaOperacao = await ExisteTabelaAsync(conn, "OperacoesFrete");
+            var temHistorico = await ExisteTabelaAsync(conn, "__EFMigrationsHistory");
+
+            if (temTabelaOperacao && !temHistorico)
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "CREATE TABLE [__EFMigrationsHistory] ([MigrationId] nvarchar(150) NOT NULL CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY, [ProductVersion] nvarchar(32) NOT NULL);");
+            }
+
+            if (temTabelaOperacao)
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = {0}) INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES ({0}, {1})",
+                    initialMigration,
+                    productVersion);
+            }
+        }
+        finally
+        {
+            await conn.CloseAsync();
+        }
+    }
+
+    await db.Database.MigrateAsync();
+}
+
+public partial class Program { }
