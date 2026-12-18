@@ -26,20 +26,26 @@ public sealed class CalcularTributacaoFreteUseCase
             return (new CalcularTributacaoFreteResponse(Guid.Empty, "Invalido", request.DataOperacao, "57", "05", request.BaseCalculo, null, null, null, null, null, null, errosValidacao), 400);
         }
 
+        var cClassTrib = request.CClassTrib!.Trim();
+        var cliente = request.Cliente!;
+        var origem = request.Origem!;
+        var destino = request.Destino!;
+        var aliquotasEfetivas = request.AliquotasEfetivas!;
+
         var operacaoIdExterno = string.IsNullOrWhiteSpace(request.OperacaoIdExterno) ? $"op-{Guid.NewGuid():N}" : request.OperacaoIdExterno!;
         var entidade = new OperacaoFrete(
             operacaoIdExterno,
             request.DataOperacao,
-            request.CClassTrib.Trim(),
+            cClassTrib,
             string.IsNullOrWhiteSpace(request.Ncm) ? null : request.Ncm.Trim(),
             request.BaseCalculo,
             request.ValorImpostoSeletivo,
-            request.Cliente.Nome.Trim(),
-            request.Cliente.Documento.Trim(),
-            request.Origem.Uf.Trim().ToUpperInvariant(),
-            request.Origem.Municipio.Trim(),
-            request.Destino.Uf.Trim().ToUpperInvariant(),
-            request.Destino.Municipio.Trim());
+            cliente.Nome!.Trim(),
+            cliente.Documento!.Trim(),
+            origem.Uf!.Trim().ToUpperInvariant(),
+            origem.Municipio?.Trim() ?? string.Empty,
+            destino.Uf!.Trim().ToUpperInvariant(),
+            destino.Municipio?.Trim() ?? string.Empty);
 
         var calcRequest = new CalculadoraNaoAssistidoRequest(
             Id: operacaoIdExterno,
@@ -49,13 +55,13 @@ public sealed class CalcularTributacaoFreteUseCase
             CRT: "1",
             TpRegimeIBSCBS: null,
             TpEnteGov: null,
-            AliquotasEfetivas: MapAliquotas(request.AliquotasEfetivas),
+            AliquotasEfetivas: MapAliquotas(aliquotasEfetivas),
             Itens:
             [
                 new CalculadoraItemRequest(
                     Numero: 1,
                     CAtivSN: "05",
-                    CClassTrib: request.CClassTrib.Trim(),
+                    CClassTrib: cClassTrib,
                     Nbs: null,
                     Ncm: string.IsNullOrWhiteSpace(request.Ncm) ? null : request.Ncm.Trim(),
                     BaseCalculo: request.BaseCalculo.ToString("0.00", CultureInfo.InvariantCulture),
@@ -179,5 +185,3 @@ public sealed class CalcularTributacaoFreteUseCase
     private static CalcularTributacaoFreteResponse MontarResposta(OperacaoFrete e, object? resultado, IReadOnlyList<ErroAplicacaoDto> erros)
         => new(e.Id, e.Status.ToString(), e.DataOperacao, e.TpDoc, e.CAtivSn, e.BaseCalculo, e.TotalCbs, e.TotalIbs, e.TotalTributos, e.CalculadoraVersaoApp, e.CalculadoraVersaoDb, resultado, erros);
 }
-
-
