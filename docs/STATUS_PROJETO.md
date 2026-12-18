@@ -30,7 +30,7 @@
   - health/liveness ✅
   - readiness: `/health/ready` 200 com `sqlserver`, `calculadora-fiscal`, `versaoApp` e `versaoDb` reais ✅
   - resiliência: calculadora indisponível -> erro controlado (503/504) e readiness 503 com `calculadora-fiscal=Unhealthy` ✅
-- CI GitHub: PR #2 mesclado em `181e4ae`; run `50288728804` (merge em `main`) **success**. CI deste incremento: pendente de push/PR.
+- CI GitHub: PR #2 mesclado em `181e4ae`; run `50288728804` (merge em `main`) **success**. PR #3: run `50291497607` (commit `6d661e2`) **success**.
 
 ## Evidências técnicas importantes
 - Vigência tpDocs na base local (V0074/app 1.0.2): inicia em 2027-01-01; data não vigente => VSN-015.
@@ -55,6 +55,6 @@
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir cClassTrib/NCM).
 
 ## Próximo passo imediato
-1. Com autorização, fazer push de `feat/health-checks-dependencias` e abrir PR para `main`.
-2. Confirmar CI do incremento e registrar o run aqui.
+1. CI do incremento validado (run `50291497607` — verde).
+2. Com autorização, revisar/mercar PR #3.
 3. Avaliar, em incremento separado, pinagem/atualização controlada da calculadora oficial e auth/rate-limit.
