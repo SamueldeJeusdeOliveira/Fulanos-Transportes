@@ -28,7 +28,7 @@
   - 404 operação inexistente ✅
   - health ✅
   - resiliência: calculadora indisponível -> erro controlado (503/504) ✅
-- CI GitHub: run `50278115070` (commit `52bad79`) **success**. Runs `50281842548`/`50282111289` falharam em `Aguardar API` por consulta de migrations antes da criação do DB em volume limpo; corrigido no commit `97b666a` e validado localmente.
+- CI GitHub: run `50278115070` (commit `52bad79`) **success**. Runs `50281842548`/`50282111289` falharam em `Aguardar API` por consulta de migrations antes da criação do DB em volume limpo; corrigido no commit `97b666a`. Run final `50283354692` (commit `d84f47e`) **success**.
 
 ## Evidências técnicas importantes
 - Vigência tpDocs na base local (V0074/app 1.0.2): inicia em 2027-01-01; data não vigente => VSN-015.
@@ -52,6 +52,6 @@
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir cClassTrib/NCM).
 
 ## Próximo passo imediato
-1. Confirmar o novo run do CI após a correção de startup em volume limpo.
+1. CI final validado (run `50283354692` — verde).
 2. Com autorização, abrir PR de `chore/setup-inicial-projeto` para `main`.
 3. Avaliar, em incremento separado, health checks de dependências e atualização controlada da calculadora oficial.
