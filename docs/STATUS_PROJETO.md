@@ -5,7 +5,7 @@
 ## Última atualização
 - Data: 2026-12-18
 - Branch: `chore/setup-inicial-projeto` (sincronizada com `origin`)
-- Estado: MVP funcional e validado; schema versionado com EF Core Migrations; CI com actions Node 24 e SDK .NET GA.
+- Estado: MVP funcional e validado; schema versionado com EF Core Migrations (inclusive em volume limpo); CI com actions Node 24 e SDK .NET GA.
 
 ## O que já existe
 - Infra/Docker: `docker-compose.yml` (SQL Server 2022 + calculadora fiscal oficial) e `docker/calculadora-fiscal/Dockerfile`.
@@ -19,6 +19,7 @@
 - Build .NET Release: **0 avisos / 0 erros**.
 - `dotnet tool run dotnet-ef migrations list`: migration inicial reconhecida.
 - API local em `http://localhost:5080` com SQL Server + calculadora oficial reais: `/health` 200 após aplicar migrations (inclusive em banco legado sem `__EFMigrationsHistory`).
+- Startup em database novo (`FulanosTransportesDbCiRepro2`): `/health` 200 e `__EFMigrationsHistory` com `20261218105330_InitialOperacoesFrete` — reproduziu e corrigiu a falha 4060 vista no CI.
 - Playwright total: **7 passed** (execução local 2026-12-18)
   - cálculo real CT-e 57 (data vigente 2027-01-01) + persistência + consulta ✅
   - validação 400 payload inválido ✅
@@ -27,7 +28,7 @@
   - 404 operação inexistente ✅
   - health ✅
   - resiliência: calculadora indisponível -> erro controlado (503/504) ✅
-- CI GitHub: run `50278115070` (commit `52bad79`) **success**. Nova execução para `766d58f`/`299be4e`: `50281842548`.
+- CI GitHub: run `50278115070` (commit `52bad79`) **success**. Runs `50281842548`/`50282111289` falharam em `Aguardar API` por consulta de migrations antes da criação do DB em volume limpo; corrigido no commit `97b666a` e validado localmente.
 
 ## Evidências técnicas importantes
 - Vigência tpDocs na base local (V0074/app 1.0.2): inicia em 2027-01-01; data não vigente => VSN-015.
@@ -41,6 +42,7 @@
 - [x] CI executado no GitHub (verde).
 - [x] Avisos de Node 20 nas actions (atualizadas para Node 24).
 - [x] Ausência de migrations EF Core (migration inicial + baseline implementados).
+- [x] Falha de startup em database inexistente/volume limpo (`CanConnectAsync` + `MigrateAsync`).
 
 ## Riscos/alertas pendentes (transparentes)
 - [ ] Histórico git anterior contém senha de exemplo hardcoded removida depois (não reescrever histórico sem autorização).
@@ -50,6 +52,6 @@
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir cClassTrib/NCM).
 
 ## Próximo passo imediato
-1. Confirmar o novo run do CI após migrations/atualização de actions.
+1. Confirmar o novo run do CI após a correção de startup em volume limpo.
 2. Com autorização, abrir PR de `chore/setup-inicial-projeto` para `main`.
 3. Avaliar, em incremento separado, health checks de dependências e atualização controlada da calculadora oficial.

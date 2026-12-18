@@ -12,5 +12,5 @@
 | R-008 | Acoplamento ao contrato externo | Arquitetura | Média | Médio | Gateway/adapter + DTOs internos + mapeamento centralizado | Mitigado |
 | R-009 | Testes frágeis por dependência real | QA | Média | Médio | Integração real separada de simulação controlada; dados versionados; tags; retries apenas no CI | Mitigado |
 | R-010 | Falha ao interpretar “calculado” com tributo zero (ex.: exportação) | Negócio | Média | Médio | Expor estado/memória de cálculo; não inferir sucesso fiscal além do retorno | Aberto (sem cenário de exportação no MVP) |
-| R-011 | Divergência de schema entre ambientes sem versionamento | Técnico/Operacional | Média | Alto | Migration EF Core inicial; `MigrateAsync` no startup; baseline para bancos legados via `EnsureCreated` | Mitigado |
+| R-011 | Divergência de schema entre ambientes sem versionamento | Técnico/Operacional | Média | Alto | Migration EF Core inicial; `MigrateAsync` no startup; baseline para bancos legados via `EnsureCreated`; criação do DB em volume limpo antes de consultar pendências | Mitigado (falha 4060 em CI identificada e corrigida) |
 | R-012 | `/health` não verifica dependências (SQL Server/calculadora) | Operacional | Média | Médio | Health liveness implementado; check de dependências planejado em incremento separado | Aberto (RF-004 parcial) |
