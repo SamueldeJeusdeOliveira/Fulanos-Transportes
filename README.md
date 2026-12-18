@@ -1,5 +1,7 @@
 ﻿# Fulanos Transportes Nacionais LTDA — API de cálculo fiscal de frete (MVP)
 
+[![ci](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml/badge.svg?branch=chore%2Fsetup-inicial-projeto)](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml)
+
 API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodoviário (empresa fictícia, **Simples Nacional**) e calcular tributação CBS/IBS por integração real com a **calculadora oficial da Receita Federal (RTC Simples Nacional)**.
 
 > Projeto técnico/educacional. Não declara conformidade fiscal/legal. Regras fiscais oficiais são as da calculadora/legislação vigente; limitações estão documentadas.
@@ -32,7 +34,7 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
 ## Pré-requisitos
 - Docker Desktop / Docker Engine + Compose
 - .NET SDK 11+
-- Node.js 20+ / npm
+- Node.js 22+ / npm
 
 ## Subir dependências (SQL Server + calculadora oficial)
 1. Copie `.env.example` para `.env` e ajuste a senha do SQL Server.
@@ -55,6 +57,8 @@ $env:ConnectionStrings__SqlServer='Server=localhost,1433;Database=FulanosTranspo
 $env:CalculadoraFiscal__BaseUrl='http://localhost:8082'
 dotnet run --project src/FulanosTransportes.Api/FulanosTransportes.Api.csproj -c Release --no-launch-profile
 ```
+
+> O schema é aplicado automaticamente na subida da API com EF Core Migrations (`MigrateAsync`). Bancos criados antes dessa mudança recebem um baseline compatível. Para inspecionar/versionar o schema localmente: `dotnet tool restore` e `dotnet tool run dotnet-ef migrations list --project src/FulanosTransportes.Infrastructure/FulanosTransportes.Infrastructure.csproj --startup-project src/FulanosTransportes.Api/FulanosTransportes.Api.csproj`.
 
 ## Testes (Playwright + TypeScript)
 Com a API rodando e os containers up:
