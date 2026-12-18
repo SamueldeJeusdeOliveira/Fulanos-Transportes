@@ -10,5 +10,6 @@
 | RF-003 | ID inexistente | Buscar ID inexistente retorna 404 | @negative | `tests/playwright/tests/api/calcular-tributacao.spec.ts` | Execução Playwright local 2026-12-17 | Concluído |
 | RF-004 | Health da API | GET /health retorna status esperado | @smoke @api | `tests/playwright/tests/api/health.spec.ts` | Execução Playwright local 2026-12-17 | Concluído |
 | RNF-001 | ValidaÃ§Ã£o de entrada | Campos obrigatÃ³rios ausentes retornam 400 | @negative | `tests/api/validacao-entrada.spec.ts` (planejado) | A coletar | Pendente |
-| RNF-002 | Timeout/indisponibilidade calculadora | Simular indisponibilidade e receber 503/502 mapeado | @resilience | (pendente) | A coletar | Pendente |
+| RNF-002 | Timeout/indisponibilidade calculadora | Simular indisponibilidade e receber 503/504 mapeado | @resilience @negative | `tests/playwright/tests/api/resiliencia-calculadora.spec.ts` | Execução Playwright local 2026-12-18 (7 passed total) | Concluído |
 | RNF-006 | Suite Playwright exclusiva/configurada | ExecuÃ§Ã£o local/CI com relatÃ³rio | @regression | `playwright.config.ts` + scripts npm | A coletar | Pendente |
+
