@@ -4,8 +4,8 @@
 
 ## Última atualização
 - Data: 2026-12-19
-- Branch: `feat/auth-rate-limit-api` (API key + rate limit; PR #6 aberto, aguardando CI/revisão)
-- Estado: MVP funcional; PR #5 mesclado em `549c9ea`; autenticação por API key + rate limit implementados com health público, ADR-0006 e 12 cenários Playwright locais.
+- Branch: `feat/auth-rate-limit-api` (API key + rate limit; PR #6 aberto, CI verde, aguardando revisão/merge)
+- Estado: MVP funcional; PR #5 mesclado em `549c9ea`; autenticação por API key + rate limit implementados com health público, ADR-0006, 12 cenários Playwright locais e CI verde no PR #6.
 
 ## O que já existe
 - Infra/Docker: `docker-compose.yml` (SQL Server 2022 + calculadora fiscal oficial) e `docker/calculadora-fiscal/Dockerfile` com refs pinadas por padrão.
@@ -31,7 +31,7 @@
   - health/liveness e readiness real
   - resiliência: calculadora indisponível → erro controlado (502/503/504) e readiness 503 com `calculadora-fiscal=Unhealthy`
   - segurança: 401 sem API key, 401 com chave inválida, health público, 429 ao exceder limite
-- CI GitHub: PR #2 mesclado em `181e4ae`; run `50288728804` (merge em `main`) **success**. PR #3 mesclado em `a700236`; runs `50291497607`, `50292145088` e `50293010483` **success**. PR #4 mesclado em `404fde2`; run `50328066863` **success**. PR #5 mesclado em `549c9ea`; run `50472243852` **success**.
+- CI GitHub: PR #2 mesclado em `181e4ae`; run `50288728804` (merge em `main`) **success**. PR #3 mesclado em `a700236`; runs `50291497607`, `50292145088` e `50293010483` **success**. PR #4 mesclado em `404fde2`; run `50328066863` **success**. PR #5 mesclado em `549c9ea`; run `50472243852` **success**. PR #6 (`feat/auth-rate-limit-api`): runs `50475210797` e `50475216424` **success**.
 - Pinagem da calculadora: imagem rebuildada com `REGIME_REGULAR_REF=1.7.3` e `SIMPLES_NACIONAL_REF=1.0.2`; `GET /api/versao` retornou `1.0.2/V0074`; `GET /api/versao/status` retornou remoto `1.7.3-a286b4b3` (sem tag equivalente no repo da API Simples Nacional).
 
 ## Evidências técnicas importantes
@@ -45,7 +45,7 @@
 
 ## Riscos/alertas resolvidos
 - [x] Push para `origin` executado nos incrementos autorizados.
-- [x] CI executado no GitHub (verde nos PRs #2-#5).
+- [x] CI executado no GitHub (verde nos PRs #2-#6).
 - [x] Avisos de Node 20 nas actions (atualizadas para Node 24).
 - [x] Ausência de migrations EF Core (migration inicial + baseline implementados).
 - [x] Falha de startup em database inexistente/volume limpo (`CanConnectAsync` + `MigrateAsync`).
@@ -59,7 +59,7 @@
 - [ ] Monitorar `1.7.3-a286b4b3` reportado como remoto da calculadora; atualizar apenas com tag/release confiável + evidência.
 
 ## Próximo passo imediato
-1. Acompanhar CI/revisão do PR #6 (`feat/auth-rate-limit-api`); merge apenas com autorização do usuário.
+1. Aguardar revisão/merge do PR #6 (`feat/auth-rate-limit-api`); CI já verde; merge apenas com autorização do usuário.
 2. Após merge, registrar evidência/CI no handoff e no cofre (`docs/RELATORIOS/`).
 3. Ampliar cobertura fiscal somente com nova evidência real (não assumir `cClassTrib`/NCM/alíquotas).
 4. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.
