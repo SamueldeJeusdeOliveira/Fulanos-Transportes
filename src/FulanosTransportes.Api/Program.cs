@@ -1,9 +1,13 @@
-﻿using FulanosTransportes.Application.Interfaces;
+﻿using System.Security.Cryptography;
+using System.Text;
+using System.Threading.RateLimiting;
+using FulanosTransportes.Application.Interfaces;
 using FulanosTransportes.Application.UseCases;
 using FulanosTransportes.Infrastructure;
 using FulanosTransportes.Infrastructure.Data;
 using FulanosTransportes.Infrastructure.HealthChecks;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -20,6 +24,54 @@ builder.Services.AddScoped<CalcularTributacaoFreteUseCase>();
 builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["dependencia"])
     .AddCheck<CalculadoraFiscalHealthCheck>("calculadora-fiscal", tags: ["dependencia"]);
+
+var securityOptions = builder.Configuration.GetSection("Security").Get<SecurityOptions>() ?? new SecurityOptions();
+if (string.IsNullOrWhiteSpace(securityOptions.ApiKey))
+{
+    throw new InvalidOperationException("Configuração obrigatória ausente: Security:ApiKey. Defina via variável de ambiente Security__ApiKey.");
+}
+
+builder.Services.AddSingleton(securityOptions);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/problem+json";
+        double? retryAfterSeconds = null;
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            retryAfterSeconds = Math.Ceiling(retryAfter.TotalSeconds);
+            context.HttpContext.Response.Headers.RetryAfter = retryAfterSeconds.Value.ToString("0");
+        }
+
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            type = "about:blank",
+            title = "Limite de requisições excedido",
+            status = StatusCodes.Status429TooManyRequests,
+            detail = "Muitas requisições. Aguarde antes de tentar novamente.",
+            retryAfterSeconds
+        }, cancellationToken);
+    };
+
+    options.AddPolicy("api", httpContext =>
+    {
+        var apiKey = httpContext.Request.Headers[securityOptions.ApiKeyHeader].FirstOrDefault();
+        var partitionKey = !string.IsNullOrWhiteSpace(apiKey)
+            ? $"key:{apiKey}"
+            : $"ip:{httpContext.Connection.RemoteIpAddress}";
+
+        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = securityOptions.RateLimitPermitLimit,
+            Window = TimeSpan.FromSeconds(securityOptions.RateLimitWindowSeconds),
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            AutoReplenishment = true
+        });
+    });
+});
 
 var app = builder.Build();
 
@@ -50,7 +102,31 @@ app.UseExceptionHandler(errorApp =>
     });
 });
 
-app.MapControllers();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        if (!context.Request.Headers.TryGetValue(securityOptions.ApiKeyHeader, out var providedApiKey))
+        {
+            await WriteUnauthorizedAsync(context, "Cabeçalho de autenticação ausente.");
+            return;
+        }
+
+        var provided = Encoding.UTF8.GetBytes(providedApiKey.ToString());
+        var expected = Encoding.UTF8.GetBytes(securityOptions.ApiKey);
+        if (provided.Length != expected.Length || !CryptographicOperations.FixedTimeEquals(provided, expected))
+        {
+            await WriteUnauthorizedAsync(context, "Chave de API inválida.");
+            return;
+        }
+    }
+
+    await next();
+});
+
+app.UseRateLimiter();
+
+app.MapControllers().RequireRateLimiting("api");
 // Liveness: não consulta dependências para não transformar falha externa em reinício da API.
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
@@ -66,6 +142,19 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 
 app.Run();
+
+static async Task WriteUnauthorizedAsync(HttpContext context, string detail)
+{
+    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    context.Response.ContentType = "application/problem+json";
+    await context.Response.WriteAsJsonAsync(new
+    {
+        type = "about:blank",
+        title = "Não autenticado",
+        status = StatusCodes.Status401Unauthorized,
+        detail
+    });
+}
 
 static async Task WriteReadinessResponseAsync(HttpContext context, HealthReport report)
 {
@@ -148,3 +237,11 @@ static async Task AplicarMigracoesComBaselineAsync(FulanosDbContext db)
 }
 
 public partial class Program { }
+
+internal sealed class SecurityOptions
+{
+    public string ApiKeyHeader { get; set; } = "X-Api-Key";
+    public string ApiKey { get; set; } = string.Empty;
+    public int RateLimitPermitLimit { get; set; } = 60;
+    public int RateLimitWindowSeconds { get; set; } = 30;
+}

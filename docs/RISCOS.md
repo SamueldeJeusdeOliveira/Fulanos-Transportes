@@ -16,3 +16,6 @@
 | R-012 | `/health` nÃ£o verifica dependÃªncias (SQL Server/calculadora) | Operacional | MÃ©dia | MÃ©dio | `/health` mantido como liveness; `/health/ready` com checks reais de SQL Server e calculadora (versÃ£o via gateway), 503 quando degradado/indisponÃ­vel; cenÃ¡rio degradado testado sem mock | Mitigado (RF-004 concluÃ­do) |
 
 
+
+| R-013 | Exposição sem autenticação/rate limit | Segurança | Média | Alto | API key obrigatória em /api (header configurável, comparação em tempo constante, fail-fast no startup) + rate limit fixo por chave/IP; health público; testes Playwright de 401/429; segredos apenas por ambiente | Mitigado no MVP (sem usuário/escopo/JWT; limite em memória por instância) |
+

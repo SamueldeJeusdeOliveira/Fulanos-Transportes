@@ -1,4 +1,4 @@
-﻿# Fulanos Transportes Nacionais LTDA — API de cálculo fiscal de frete (MVP)
+﻿# Fulanos Transportes Nacionais LTDA - API de cálculo fiscal de frete (MVP)
 
 [![ci](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SamueldeJeusdeOliveira/Fulanos-Transportes/actions/workflows/ci.yml)
 
@@ -12,9 +12,9 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
   - Chama calculadora oficial (`/api/calculadora/observabilidade/simples-nacional/nao-assistido`)
   - Persiste operação e resultado no SQL Server
   - Retorna resultado normalizado + erros rastreáveis
-- `GET /api/v1/operacoes-frete/{id}` — consulta operação persistida
-- `GET /health` — liveness da API (sem consultar dependências)
-- `GET /health/ready` — readiness real de SQL Server e calculadora oficial (200 saudável; 503 degradado/indisponível, com versão da calculadora)
+- `GET /api/v1/operacoes-frete/{id}` - consulta operação persistida
+- `GET /health` - liveness da API (sem consultar dependências)
+- `GET /health/ready` - readiness real de SQL Server e calculadora oficial (200 saudável; 503 degradado/indisponível, com versão da calculadora)
 
 ## Stack
 - .NET 11 / ASP.NET Core Web API
@@ -38,10 +38,10 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
 - Node.js 22+ / npm
 
 ## Subir dependências (SQL Server + calculadora oficial)
-1. Copie .env.example para .env e ajuste a senha do SQL Server.
-2. (Opcional, controlado) Ajuste as refs da calculadora oficial no .env:
-   - REGIME_REGULAR_REF (default 1.7.3) — scripts Flyway/base SQLite.
-   - SIMPLES_NACIONAL_REF (default 1.0.2) — API Simples Nacional.
+1. Copie `.env.example` para `.env` e ajuste a senha do SQL Server.
+2. (Opcional, controlado) Ajuste as refs da calculadora oficial no `.env`:
+   - `REGIME_REGULAR_REF` (default `1.7.3`) — scripts Flyway/base SQLite.
+   - `SIMPLES_NACIONAL_REF` (default `1.0.2`) — API Simples Nacional.
    Use tag/commit conhecido; mudanças exigem rebuild e validação Playwright/CI.
 3. Suba os serviços:
 
@@ -54,21 +54,27 @@ Serviços:
 - Calculadora fiscal: `http://localhost:8082` (métricas/health: `http://localhost:9103`)
 
 ## Rodar a API localmente
-Use a mesma senha do `.env` na connection string:
+Use a mesma senha do `.env` na connection string e defina a chave de API (obrigatória para endpoints `/api`):
 
 ```powershell
 $env:ASPNETCORE_URLS='http://localhost:5080'
 $env:ConnectionStrings__SqlServer='Server=localhost,1433;Database=FulanosTransportesDb;User Id=sa;Password=SUA_SENHA_FORTE;TrustServerCertificate=True;Encrypt=False;'
 $env:CalculadoraFiscal__BaseUrl='http://localhost:8082'
+$env:Security__ApiKeyHeader='X-Api-Key'
+$env:Security__ApiKey='SUA_CHAVE_LOCAL'
+$env:Security__RateLimitPermitLimit='60'
+$env:Security__RateLimitWindowSeconds='30'
 dotnet run --project src/FulanosTransportes.Api/FulanosTransportes.Api.csproj -c Release --no-launch-profile
 ```
 
 > O schema é aplicado automaticamente na subida da API com EF Core Migrations (`MigrateAsync`). Bancos criados antes dessa mudança recebem um baseline compatível. Para inspecionar/versionar o schema localmente: `dotnet tool restore` e `dotnet tool run dotnet-ef migrations list --project src/FulanosTransportes.Infrastructure/FulanosTransportes.Infrastructure.csproj --startup-project src/FulanosTransportes.Api/FulanosTransportes.Api.csproj`.
 
 ## Testes (Playwright + TypeScript)
-Com a API rodando e os containers up:
+Com a API rodando e os containers up, exporte `API_KEY` com o mesmo valor de `Security__ApiKey` (a suíte envia o header `X-Api-Key`):
 
 ```powershell
+$env:API_KEY_HEADER='X-Api-Key'
+$env:API_KEY='SUA_CHAVE_LOCAL'
 cd tests/playwright
 npm install
 npx playwright test
@@ -78,6 +84,7 @@ Tags úteis:
 - `npx playwright test --grep @smoke`
 - `npx playwright test --grep @integration-real`
 - `npx playwright test --grep @negative`
+- `npx playwright test --grep @security`
 
 ## Exemplo de payload (CT-e 57 / Simples Nacional / data vigente)
 > Os valores de `aliquotasEfetivas` e classificação são **informados explicitamente** no MVP (sem inventar regra fiscal). O exemplo abaixo foi validado tecnicamente no ambiente local.
@@ -106,9 +113,8 @@ Tags úteis:
 ```
 
 ## Observações importantes
-- A calculadora oficial é buildada com refs pinadas por padrão (REGIME_REGULAR_REF=1.7.3, SIMPLES_NACIONAL_REF=1.0.2), configuráveis via .env/build args para atualização controlada.
-- A versão observada da calculadora pode diferir do status remoto reportado por /api/versao/status; trate como evidência operacional e registre no handoff/risco ao atualizar refs.
+- Endpoints `/api` exigem API key (`X-Api-Key` por padrão, configurável); `/health` e `/health/ready` permanecem públicos para sondas/CI.
+- A calculadora oficial é buildada com refs pinadas por padrão (`REGIME_REGULAR_REF=1.7.3`, `SIMPLES_NACIONAL_REF=1.0.2`), configuráveis via `.env`/build args para atualização controlada.
+- A versão observada da calculadora pode diferir do status remoto reportado por `/api/versao/status`; trate como evidência operacional e registre no handoff/risco ao atualizar refs.
 - A vigência de tpDocs no cálculo local observada começa em `2027-01-01`; datas não vigentes podem retornar `VSN-015`.
 - Erros/limitações e mitigação: ver `docs/LIMITACOES_INTEGRACAO_CALCULADORA_RF.md`.
-
-
