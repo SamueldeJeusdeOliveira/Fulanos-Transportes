@@ -18,19 +18,20 @@
 
 ## Validações reais executadas
 - Build .NET Release: **0 avisos / 0 erros**.
-- `dotnet tool run dotnet-ef migrations list`: migration inicial reconhecida.
-- API local em `http://localhost:5080` com SQL Server + calculadora oficial reais: `/health` 200 após aplicar migrations (inclusive em banco legado sem `__EFMigrationsHistory`).
-- Startup em database novo (`FulanosTransportesDbCiRepro2`): `/health` 200 e `__EFMigrationsHistory` com `20261218105330_InitialOperacoesFrete` — reproduziu e corrigiu a falha 4060 vista no CI.
-- Playwright total: **8 passed** (execução local 2026-12-18)
-  - cálculo real CT-e 57 (data vigente 2027-01-01) + persistência + consulta ✅
-  - validação 400 payload inválido ✅
-  - VSN-015 (data não vigente) mapeado ✅
-  - VSN-022 (cClassTrib incompatível) mapeado ✅
-  - 404 operação inexistente ✅
-  - health/liveness ✅
-  - readiness: `/health/ready` 200 com `sqlserver`, `calculadora-fiscal`, `versaoApp` e `versaoDb` reais ✅
-  - resiliência: calculadora indisponível -> erro controlado (503/504) e readiness 503 com `calculadora-fiscal=Unhealthy` ✅
-- CI GitHub: PR #2 mesclado em `181e4ae`; run `50288728804` (merge em `main`) **success**. PR #3 mesclado em `a700236`; runs `50291497607` (commit `6d661e2`), `50292145088` (commit `91b95e6`) e `50293010483` (merge em `main`) **success**.
+- dotnet tool run dotnet-ef migrations list: migration inicial reconhecida.
+- API local em http://localhost:5080 com SQL Server + calculadora oficial reais: /health 200 após aplicar migrations (inclusive em banco legado sem __EFMigrationsHistory).
+- Startup em database novo (FulanosTransportesDbCiRepro2): /health 200 e __EFMigrationsHistory com 20261218105330_InitialOperacoesFrete - reproduziu e corrigiu a falha 4060 vista no CI.
+- Playwright total: **8 passed** (execução local 2026-12-18 e revalidação 2026-12-19 após pinagem/rebuild da calculadora)
+  - cálculo real CT-e 57 (data vigente 2027-01-01) + persistência + consulta
+  - validação 400 payload inválido
+  - VSN-015 (data não vigente) mapeado
+  - VSN-022 (cClassTrib incompatível) mapeado
+  - 404 operação inexistente
+  - health/liveness
+  - readiness: /health/ready 200 com sqlserver, calculadora-fiscal, ersaoApp e ersaoDb reais
+  - resiliência: calculadora indisponível -> erro controlado (503/504) e readiness 503 com calculadora-fiscal=Unhealthy
+- CI GitHub: PR #2 mesclado em 181e4ae; run 50288728804 (merge em main) **success**. PR #3 mesclado em 700236; runs 50291497607 (commit 6d661e2), 50292145088 (commit 91b95e6) e 50293010483 (merge em main) **success**. PR #4 mesclado em 404fde2; run 50328066863 (merge em main) **success**.
+- Pinagem da calculadora (2026-12-19): imagem rebuildada com REGIME_REGULAR_REF=1.7.3 e SIMPLES_NACIONAL_REF=1.0.2; GET /api/versao retornou 1.0.2/V0074; GET /api/versao/status retornou remoto 1.7.3-a286b4b3 (sem tag equivalente no repo da API Simples Nacional).
 
 ## Evidências técnicas importantes
 - Vigência tpDocs na base local (V0074/app 1.0.2): inicia em 2027-01-01; data não vigente => VSN-015.
@@ -55,8 +56,11 @@
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir cClassTrib/NCM).
 
 ## Próximo passo imediato
-1. Abrir PR do incremento de pinagem da calculadora oficial, aguardar CI verde e revisão/merge do usuário.
-2. Após merge, registrar evidência/CI no handoff e no cofre (`docs/RELATORIOS/`).
+1. Aguardar CI verde do PR #5 (chore/pinar-calculadora-oficial -> main) e revisão/merge do usuário.
+2. Após merge, registrar evidência/CI no handoff e no cofre (docs/RELATORIOS/).
 3. Avaliar auth/rate-limit em incremento separado (fora do MVP).
-4. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.
+4. Manter o cofre cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md sincronizado com este handoff.
+
+
+
 
