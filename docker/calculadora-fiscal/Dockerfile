@@ -1,5 +1,5 @@
-# Build multi-stage da Calculadora Oficial da Reforma Tributária - Simples Nacional
-# Fontes oficiais sob licença MIT (Receita Federal / SERPRO):
+﻿# Build multi-stage da Calculadora Oficial da Reforma Tributaria - Simples Nacional
+# Fontes oficiais sob licenca MIT (Receita Federal / SERPRO):
 # - https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional
 # - https://github.com/ReceitaFederal/calculadora-rtc-regime-regular (scripts Flyway para base SQLite oficial)
 
@@ -12,18 +12,22 @@ RUN apt-get update \
 WORKDIR /build
 
 ARG REGIME_REGULAR_REPO=https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git
+ARG REGIME_REGULAR_REF=1.7.3
 ARG SIMPLES_NACIONAL_REPO=https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional.git
+ARG SIMPLES_NACIONAL_REF=1.0.2
 
-# 1. Gera a base SQLite oficial (calculadora-pro.db) via scripts Flyway do repositório oficial
-RUN git clone --depth 1 "${REGIME_REGULAR_REPO}" /build/regime-regular \
+# 1. Gera a base SQLite oficial (calculadora-pro.db) via scripts Flyway do repositorio oficial
+RUN git clone --filter=blob:none "${REGIME_REGULAR_REPO}" /build/regime-regular \
     && cd /build/regime-regular \
+    && git checkout --detach "${REGIME_REGULAR_REF}" \
     && mkdir -p ./calculadora/db \
     && chmod +x ./mvnw \
     && ./mvnw flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf --batch-mode --errors
 
 # 2. Compila e empacota a API oficial do Simples Nacional
-RUN git clone --depth 1 "${SIMPLES_NACIONAL_REPO}" /build/simples-nacional \
+RUN git clone --filter=blob:none "${SIMPLES_NACIONAL_REPO}" /build/simples-nacional \
     && cd /build/simples-nacional \
+    && git checkout --detach "${SIMPLES_NACIONAL_REF}" \
     && chmod +x ./mvnw \
     && ./mvnw clean package -DskipTests --batch-mode
 

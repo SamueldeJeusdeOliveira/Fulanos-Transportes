@@ -20,3 +20,6 @@
 | RNF-006 | Suite Playwright+TS exclusiva com evidências | Execução local e no CI, relatório HTML quando aplicável | `@regression` | `playwright.config.ts`, `package.json`, `.github/workflows/ci.yml` | 8 passed locais + artefato `playwright-report` no CI | Concluído |
 | RNF-007 | Documentação e rastreabilidade | Requisitos, regras, riscos, limitações e decisões registrados | `@docs` | `docs/REQUISITOS.md`, `docs/REGRAS_NEGOCIO.md`, `docs/RISCOS.md`, `docs/LIMITACOES_INTEGRACAO_CALCULADORA_RF.md`, `docs/ADR/` | Este documento + handoff | Concluído |
 | INF-001 | Schema versionado com EF Core Migrations | Startup aplica migration inicial; banco legado via `EnsureCreated` recebe baseline; database novo é criado por `MigrateAsync` | `@infra @regression` | Indireto: subida da API + suíte Playwright (persistência/consulta) | `dotnet-ef migrations list`; `/health` 200 em banco legado e em database novo; `__EFMigrationsHistory` com migration inicial; 8 passed locais; CI run `50288728804` verde | Concluído (após correção 4060 em volume limpo) |
+
+
+

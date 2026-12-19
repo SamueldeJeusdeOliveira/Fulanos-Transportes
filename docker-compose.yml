@@ -1,4 +1,4 @@
-services:
+﻿services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: fulanos-sqlserver
@@ -28,6 +28,11 @@ services:
     build:
       context: ./docker/calculadora-fiscal
       dockerfile: Dockerfile
+      args:
+        REGIME_REGULAR_REPO: ${REGIME_REGULAR_REPO:-https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git}
+        REGIME_REGULAR_REF: ${REGIME_REGULAR_REF:-1.7.3}
+        SIMPLES_NACIONAL_REPO: ${SIMPLES_NACIONAL_REPO:-https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional.git}
+        SIMPLES_NACIONAL_REF: ${SIMPLES_NACIONAL_REF:-1.0.2}
     container_name: fulanos-calculadora-fiscal
     ports:
       - "${CALCULADORA_FISCAL_PORT:-8082}:8082"
