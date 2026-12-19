@@ -4,6 +4,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { payloadValidoCte } from '../../src/support/payloads';
 
+const apiKeyHeader = process.env.API_KEY_HEADER ?? 'X-Api-Key';
+const apiKey = process.env.API_KEY ?? 'dev-local-api-key';
+
 function lerEnvLocal(chave: string): string | undefined {
   if (process.env[chave]) return process.env[chave];
   const envPath = path.resolve(__dirname, '../../../../.env');
@@ -29,7 +32,7 @@ async function aguardarHealth(baseURL: string, timeoutMs: number): Promise<void>
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error(`API não ficou pronta em ${baseURL} dentro de ${timeoutMs}ms`);
+  throw new Error(`API nao ficou pronta em ${baseURL} dentro de ${timeoutMs}ms`);
 }
 
 async function iniciarApiIndisponivelCalc(): Promise<{ proc: ChildProcess; baseURL: string; logs: string[] }> {
@@ -50,7 +53,11 @@ async function iniciarApiIndisponivelCalc(): Promise<{ proc: ChildProcess; baseU
           process.env.ConnectionStrings__SqlServer ??
           `Server=localhost,1433;Database=FulanosTransportesDb;User Id=sa;Password=${senha};TrustServerCertificate=True;Encrypt=False;`,
         CalculadoraFiscal__BaseUrl: 'http://127.0.0.1:59999',
-        CalculadoraFiscal__TimeoutMs: '1500'
+        CalculadoraFiscal__TimeoutMs: '1500',
+        Security__ApiKeyHeader: apiKeyHeader,
+        Security__ApiKey: apiKey,
+        Security__RateLimitPermitLimit: '100',
+        Security__RateLimitWindowSeconds: '30'
       },
       windowsHide: true
     }
@@ -80,7 +87,10 @@ test.describe('Resiliencia da integracao fiscal @resilience @negative', () => {
   test('deve retornar erro controlado e marcar readiness como indisponivel quando calculadora fiscal estiver indisponivel', async () => {
     const { proc, baseURL, logs } = await iniciarApiIndisponivelCalc();
     try {
-      const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { 'Content-Type': 'application/json' } });
+      const ctx = await playwrightRequest.newContext({
+        baseURL,
+        extraHTTPHeaders: { 'Content-Type': 'application/json', [apiKeyHeader]: apiKey }
+      });
       const response = await ctx.post('/api/v1/operacoes-frete/calcular-tributacao', { data: payloadValidoCte({ operacaoIdExterno: `res-${Date.now()}` }) });
       const body = await response.json();
 
