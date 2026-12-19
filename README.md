@@ -38,8 +38,12 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
 - Node.js 22+ / npm
 
 ## Subir dependências (SQL Server + calculadora oficial)
-1. Copie `.env.example` para `.env` e ajuste a senha do SQL Server.
-2. Suba os serviços:
+1. Copie .env.example para .env e ajuste a senha do SQL Server.
+2. (Opcional, controlado) Ajuste as refs da calculadora oficial no .env:
+   - REGIME_REGULAR_REF (default 1.7.3) — scripts Flyway/base SQLite.
+   - SIMPLES_NACIONAL_REF (default 1.0.2) — API Simples Nacional.
+   Use tag/commit conhecido; mudanças exigem rebuild e validação Playwright/CI.
+3. Suba os serviços:
 
 ```powershell
 docker compose up -d --build
@@ -102,6 +106,9 @@ Tags úteis:
 ```
 
 ## Observações importantes
-- A base local validada da calculadora oficial (no momento da evidência) estava em `versaoApp=1.0.2` / `versaoDb=V0074` e indicou atualização remota disponível.
+- A calculadora oficial é buildada com refs pinadas por padrão (REGIME_REGULAR_REF=1.7.3, SIMPLES_NACIONAL_REF=1.0.2), configuráveis via .env/build args para atualização controlada.
+- A versão observada da calculadora pode diferir do status remoto reportado por /api/versao/status; trate como evidência operacional e registre no handoff/risco ao atualizar refs.
 - A vigência de tpDocs no cálculo local observada começa em `2027-01-01`; datas não vigentes podem retornar `VSN-015`.
 - Erros/limitações e mitigação: ver `docs/LIMITACOES_INTEGRACAO_CALCULADORA_RF.md`.
+
+

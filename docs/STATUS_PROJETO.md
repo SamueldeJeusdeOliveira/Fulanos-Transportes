@@ -50,11 +50,13 @@
 
 ## Riscos/alertas pendentes (transparentes)
 - [ ] Histórico git anterior contém senha de exemplo hardcoded removida depois (não reescrever histórico sem autorização).
-- [ ] Versão da calculadora local desatualizada vs remota (1.0.2/V0074 vs 1.7.3-a286b4b3) — pinagem/monitoramento.
+- [x] Versão da calculadora oficial pinada para build reproduzível (`REGIME_REGULAR_REF=1.7.3`, `SIMPLES_NACIONAL_REF=1.0.2` por padrão; override controlado via `.env`/build args). Risco residual: app remoto reportado como `1.7.3-a286b4b3`, mas sem tag equivalente no repositório da API Simples Nacional no momento.
 - [ ] Sem auth/rate-limit (fora do MVP).
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir cClassTrib/NCM).
 
 ## Próximo passo imediato
-1. Validar o CI do PR de documentação que registra o merge `a700236` e o run `50293010483`.
-2. Avaliar, em incremento separado, pinagem/atualização controlada da calculadora oficial e auth/rate-limit.
-3. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.
+1. Abrir PR do incremento de pinagem da calculadora oficial, aguardar CI verde e revisão/merge do usuário.
+2. Após merge, registrar evidência/CI no handoff e no cofre (`docs/RELATORIOS/`).
+3. Avaliar auth/rate-limit em incremento separado (fora do MVP).
+4. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.
+
