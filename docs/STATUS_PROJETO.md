@@ -4,7 +4,7 @@
 
 ## Última atualização
 - Data: 2026-12-19
-- Branch: `feat/auth-rate-limit-api` (incremento local de API key + rate limit; PR ainda não aberto)
+- Branch: `feat/auth-rate-limit-api` (API key + rate limit; PR #6 aberto, aguardando CI/revisão)
 - Estado: MVP funcional; PR #5 mesclado em `549c9ea`; autenticação por API key + rate limit implementados com health público, ADR-0006 e 12 cenários Playwright locais.
 
 ## O que já existe
@@ -59,7 +59,7 @@
 - [ ] Monitorar `1.7.3-a286b4b3` reportado como remoto da calculadora; atualizar apenas com tag/release confiável + evidência.
 
 ## Próximo passo imediato
-1. Abrir PR da branch `feat/auth-rate-limit-api`, aguardar CI verde e revisão/merge do usuário.
+1. Acompanhar CI/revisão do PR #6 (`feat/auth-rate-limit-api`); merge apenas com autorização do usuário.
 2. Após merge, registrar evidência/CI no handoff e no cofre (`docs/RELATORIOS/`).
 3. Ampliar cobertura fiscal somente com nova evidência real (não assumir `cClassTrib`/NCM/alíquotas).
 4. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.
