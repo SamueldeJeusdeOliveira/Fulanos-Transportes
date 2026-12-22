@@ -25,6 +25,8 @@ builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["dependencia"])
     .AddCheck<CalculadoraFiscalHealthCheck>("calculadora-fiscal", tags: ["dependencia"]);
 
+var openApiEnabled = builder.Configuration.GetValue<bool>("OpenApi:Enabled");
+
 var securityOptions = builder.Configuration.GetSection("Security").Get<SecurityOptions>() ?? new SecurityOptions();
 if (string.IsNullOrWhiteSpace(securityOptions.ApiKey))
 {
@@ -81,7 +83,8 @@ using (var scope = app.Services.CreateScope())
     await AplicarMigracoesComBaselineAsync(db);
 }
 
-if (app.Environment.IsDevelopment())
+// OpenAPI habilitado por configuração (ex.: CI/staging) para evitar exposição acidental em produção.
+if (app.Environment.IsDevelopment() || openApiEnabled)
 {
     app.MapOpenApi();
 }
@@ -108,7 +111,7 @@ app.Use(async (context, next) =>
     {
         if (!context.Request.Headers.TryGetValue(securityOptions.ApiKeyHeader, out var providedApiKey))
         {
-            await WriteUnauthorizedAsync(context, "Cabeçalho de autenticação ausente.");
+            await WriteUnauthorizedAsync(context, "Cabeçalho de autenticação ausente.", securityOptions.ApiKeyHeader);
             return;
         }
 
@@ -116,7 +119,7 @@ app.Use(async (context, next) =>
         var expected = Encoding.UTF8.GetBytes(securityOptions.ApiKey);
         if (provided.Length != expected.Length || !CryptographicOperations.FixedTimeEquals(provided, expected))
         {
-            await WriteUnauthorizedAsync(context, "Chave de API inválida.");
+            await WriteUnauthorizedAsync(context, "Chave de API inválida.", securityOptions.ApiKeyHeader);
             return;
         }
     }
@@ -143,10 +146,11 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.Run();
 
-static async Task WriteUnauthorizedAsync(HttpContext context, string detail)
+static async Task WriteUnauthorizedAsync(HttpContext context, string detail, string apiKeyHeader)
 {
     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
     context.Response.ContentType = "application/problem+json";
+    context.Response.Headers.WWWAuthenticate = $"ApiKey realm=\"fulanos-api\", header=\"{apiKeyHeader}\"";
     await context.Response.WriteAsJsonAsync(new
     {
         type = "about:blank",
