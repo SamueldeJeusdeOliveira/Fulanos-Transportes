@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fulanos Transportes · API</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1a2330;--muted:#667085;--line:#e4e8ee;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--err:#dc2626;--r:10px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+header{padding:28px 0 18px}h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:12px;color:var(--muted)}input{width:100%;margin-top:5px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;font:13px var(--mono);color:var(--ink);background:#fafbfc;transition:border .15s}input:focus{outline:none;border-color:#93b4fd;background:#fff}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button{appearance:none;padding:8px 13px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:13px/1.2 inherit;cursor:pointer;transition:background .12s,border-color .12s}button:hover{background:#f3f5f8;border-color:#cfd6e0}button:active{transform:translateY(1px)}
+button.p{background:var(--accent);color:#fff;border-color:var(--accent)}button.p:hover{background:#1d4fd7}
+button.d{color:var(--err);border-color:#f3cfcf;background:#fffafa}button.d:hover{background:#fef2f2}
+.hint{margin:10px 0 0;font-size:12px;color:var(--muted)}code{font:12px var(--mono);background:#f0f2f5;padding:2px 5px;border-radius:4px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:28px}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font:700 12px var(--mono);background:#f0f2f5;color:var(--muted)}
+.pill.ok{background:#ecfdf3;color:var(--ok)}.pill.warn{background:#fffbeb;color:var(--warn)}.pill.err{background:#fef2f2;color:var(--err)}
+.meta{font:12px var(--mono);color:var(--muted)}
+pre{margin:0;max-height:380px;overflow:auto;padding:14px;border-radius:8px;background:#111827;color:#e5e7eb;font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fulanos Transportes</h1>
+    <p>Testador de requisições da API. Servido pelo proxy local para evitar CORS.</p>
+  </header>
+
+  <section class="card">
+    <h2>Configuração</h2>
+    <div class="row">
+      <label>Header da chave<input id="headerName" value="X-Api-Key" spellcheck="false"></label>
+      <label>Chave de API<input id="apiKey" value="dev-local-api-key" spellcheck="false"></label>
+      <label>ID da última operação<input id="operacaoId" placeholder="preenchido ao calcular" spellcheck="false"></label>
+    </div>
+    <p class="hint">Rotas relativas: <code>/health</code>, <code>/api/…</code> e <code>/calc/…</code> passam pelo proxy.</p>
+  </section>
+
+  <section class="card">
+    <h2>Saúde e dependências</h2>
+    <div class="actions" id="g-health">
+      <button data-p="/health" data-l="GET /health">/health</button>
+      <button data-p="/health/ready" data-l="GET /health/ready">/health/ready</button>
+      <button data-p="/calc/api/versao" data-l="GET calc/versao">calc /api/versao</button>
+      <button data-p="/openapi/v1.json" data-l="GET /openapi">/openapi/v1.json</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Cálculo e consulta</h2>
+    <div class="actions" id="g-api">
+      <button class="p" data-a="calc">POST cálculo válido</button>
+      <button data-a="invalid">POST payload inválido</button>
+      <button data-a="vsn015">POST VSN-015</button>
+      <button data-a="vsn022">POST VSN-022</button>
+      <button data-a="get">GET última operação</button>
+      <button data-a="notfound">GET inexistente</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Segurança</h2>
+    <div class="actions">
+      <button class="d" data-a="noauth">Sem chave (401)</button>
+      <button class="d" data-a="badauth">Chave inválida (401)</button>
+      <button class="d" data-a="ratelimit">Esgotar rate limit (429)</button>
+    </div>
+    <p class="hint">O teste de rate limit dispara 61 requisições; a cota pode ficar esgotada por até 30s.</p>
+  </section>
+
+  <section class="card">
+    <h2>Resposta</h2>
+    <div class="bar">
+      <span id="pill" class="pill">—</span>
+      <span id="meta" class="meta">Nenhuma requisição enviada.</span>
+    </div>
+    <pre id="out">Clique em um botão acima.</pre>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const pill = $('pill'), meta = $('meta'), out = $('out');
+const OP_BASE = '/api/v1/operacoes-frete';
+const MISS = '00000000-0000-0000-0000-000000000000';
+
+const payload = (o = {}) => ({
+  operacaoIdExterno: `demo-${Date.now()}`,
+  dataOperacao: '2027-01-01',
+  cClassTrib: '000001',
+  ncm: '01012100',
+  baseCalculo: 1000,
+  valorImpostoSeletivo: 0,
+  cliente: { nome: 'Cliente Demo LTDA', documento: '12345678000199' },
+  origem: { uf: 'SP', municipio: 'Sao Paulo' },
+  destino: { uf: 'RJ', municipio: 'Rio de Janeiro' },
+  aliquotasEfetivas: {
+    fatorR: false, impedimentoSublimite: false,
+    anexoI: { pCbsSn: '1.0000', pIbsSn: '0.1000' },
+    anexoII: { pCbsSn: '1.0000', pIbsSn: '0.1000' },
+    anexoIII: { pCbsSn: '1.0000', pIbsSn: '0.1000', semRedistribuicaoIss: { pCbsSn: '1.0000', pIbsSn: '0.1000' } },
+    anexoIV: { pCbsSn: '1.0000', pIbsSn: '0.1000', semRedistribuicaoIss: { pCbsSn: '1.0000', pIbsSn: '0.1000' } },
+    anexoV: { pCbsSn: '1.0000', pIbsSn: '0.1000', semRedistribuicaoIss: { pCbsSn: '1.0000', pIbsSn: '0.1000' } }
+  },
+  ...o
+});
+
+const auth = (mode) => {
+  const h = { 'Content-Type': 'application/json' };
+  if (mode === 'none') return h;
+  const name = $('headerName').value || 'X-Api-Key';
+  h[name] = mode === 'bad' ? 'chave-invalida' : $('apiKey').value;
+  return h;
+};
+
+const tone = (s) => s >= 200 && s < 300 ? 'ok' : s >= 400 && s < 500 ? 'warn' : s >= 500 ? 'err' : '';
+
+function show(label, status, body, ms, headers) {
+  pill.textContent = `${status || 'ERRO'} · ${label}`;
+  pill.className = 'pill ' + tone(status);
+  const extra = ['content-type', 'retry-after', 'www-authenticate'].flatMap((k) => headers && headers[k] ? [`${k}: ${headers[k]}`] : []);
+  meta.textContent = `${ms} ms${extra.length ? ' · ' + extra.join(' · ') : ''}`;
+  out.textContent = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+}
+
+async function send(path, opts = {}) {
+  const t = performance.now();
+  const r = await fetch(path, { method: opts.method || 'GET', headers: opts.headers || auth(opts.auth ?? 'key'), body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const text = await r.text();
+  let body = text; try { body = JSON.parse(text); } catch {}
+  return { status: r.status, body, ms: Math.round(performance.now() - t), headers: Object.fromEntries(r.headers.entries()) };
+}
+
+async function run(label, path, opts) {
+  out.textContent = 'Enviando…';
+  try {
+    const r = await send(path, opts);
+    show(label, r.status, r.body, r.ms, r.headers);
+    if (r.body && r.body.operacaoId) $('operacaoId').value = r.body.operacaoId;
+    return r;
+  } catch (e) {
+    show(label, 0, { erro: String(e), dica: 'O proxy local está rodando?' }, 0);
+  }
+}
+
+const post = (label, body) => run(label, `${OP_BASE}/calcular-tributacao`, { method: 'POST', body });
+
+const actions = {
+  calc: () => post('POST cálculo válido', payload()),
+  invalid: () => post('POST payload inválido', { dataOperacao: '2027-01-01', baseCalculo: 0 }),
+  vsn015: () => post('POST VSN-015', payload({ dataOperacao: '2026-12-17', operacaoIdExterno: `demo-vsn015-${Date.now()}` })),
+  vsn022: () => post('POST VSN-022', payload({ cClassTrib: '200049', operacaoIdExterno: `demo-vsn022-${Date.now()}` })),
+  get: () => run('GET operação salva', `${OP_BASE}/${encodeURIComponent($('operacaoId').value.trim() || MISS)}`),
+  notfound: () => run('GET inexistente', `${OP_BASE}/${MISS}`),
+  noauth: () => run('Sem API key', `${OP_BASE}/${MISS}`, { auth: 'none' }),
+  badauth: () => run('Chave inválida', `${OP_BASE}/${MISS}`, { auth: 'bad' }),
+  ratelimit: async () => {
+    out.textContent = 'Enviando 61 requisições…';
+    try {
+      let last, hit = 0;
+      for (let i = 1; i <= 61; i++) { last = await send(`${OP_BASE}/${MISS}`); if (last.status === 429) { hit = i; break; } }
+      show('Rate limit', last.status, { tentativas: hit || 61, statusFinal: last.status, retryAfter: last.headers['retry-after'] ?? null, body: last.body }, last.ms, last.headers);
+    } catch (e) { show('Rate limit', 0, { erro: String(e) }, 0); }
+  }
+};
+
+$('g-health').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]'); if (b) run(b.dataset.l, b.dataset.p);
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]'); if (b && actions[b.dataset.a]) actions[b.dataset.a]();
+});
+</script>
+</body>
+</html>
