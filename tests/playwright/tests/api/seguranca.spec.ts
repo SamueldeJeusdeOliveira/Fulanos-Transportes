@@ -89,11 +89,14 @@ test.describe('Seguranca da API @security @negative @api', () => {
     const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { 'Content-Type': 'application/json' } });
     const response = await ctx.post('/api/v1/operacoes-frete/calcular-tributacao', { data: payloadValidoCte() });
     const body = await response.json();
+    const wwwAuthenticate = response.headers()['www-authenticate'];
     await ctx.dispose();
 
     expect(response.status()).toBe(401);
     expect(body.status).toBe(401);
     expect(body.title).toContain('autenticado');
+    expect(wwwAuthenticate).toContain('ApiKey');
+    expect(wwwAuthenticate).toContain(`header="${apiKeyHeader}"`);
   });
 
   test('deve rejeitar requisicao com API key invalida @negative @security', async () => {
@@ -103,10 +106,12 @@ test.describe('Seguranca da API @security @negative @api', () => {
     });
     const response = await ctx.get('/api/v1/operacoes-frete/00000000-0000-0000-0000-000000000000');
     const body = await response.json();
+    const wwwAuthenticate = response.headers()['www-authenticate'];
     await ctx.dispose();
 
     expect(response.status()).toBe(401);
     expect(body.status).toBe(401);
+    expect(wwwAuthenticate).toContain('ApiKey');
   });
 
   test('deve manter health publico sem API key @smoke @security', async () => {
