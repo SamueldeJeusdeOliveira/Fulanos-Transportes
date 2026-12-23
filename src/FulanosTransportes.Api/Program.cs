@@ -31,10 +31,7 @@ var demoEnabled = builder.Configuration.GetValue<bool>("Demo:Enabled");
 var openApiEnabled = builder.Configuration.GetValue<bool>("OpenApi:Enabled");
 
 var securityOptions = builder.Configuration.GetSection("Security").Get<SecurityOptions>() ?? new SecurityOptions();
-if (string.IsNullOrWhiteSpace(securityOptions.ApiKey))
-{
-    throw new InvalidOperationException("Configuração obrigatória ausente: Security:ApiKey. Defina via variável de ambiente Security__ApiKey.");
-}
+var apiKeyCredentials = BuildApiKeyCredentials(securityOptions);
 
 builder.Services.AddSingleton(securityOptions);
 
@@ -141,19 +138,45 @@ app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api"))
     {
+        var logger = context.RequestServices.GetService<ILogger<Program>>();
+        var method = context.Request.Method;
+        var path = context.Request.Path.Value ?? string.Empty;
+
         if (!context.Request.Headers.TryGetValue(securityOptions.ApiKeyHeader, out var providedApiKey))
         {
+            logger?.LogWarning("AuthDenied Reason=missing_header Method={Method} Path={Path}", method, path);
             await WriteUnauthorizedAsync(context, "Cabeçalho de autenticação ausente.", securityOptions.ApiKeyHeader);
             return;
         }
 
-        var provided = Encoding.UTF8.GetBytes(providedApiKey.ToString());
-        var expected = Encoding.UTF8.GetBytes(securityOptions.ApiKey);
-        if (provided.Length != expected.Length || !CryptographicOperations.FixedTimeEquals(provided, expected))
+        var providedHash = SHA256.HashData(Encoding.UTF8.GetBytes(providedApiKey.ToString()));
+        ApiKeyCredential? matched = null;
+        var now = DateTimeOffset.UtcNow;
+        foreach (var credential in apiKeyCredentials)
         {
+            var isMatch = CryptographicOperations.FixedTimeEquals(providedHash, credential.KeyHash);
+            if (isMatch && credential.Active && !IsExpired(credential, now))
+            {
+                matched = credential;
+            }
+        }
+
+        if (matched is null)
+        {
+            logger?.LogWarning("AuthDenied Reason=invalid_key Method={Method} Path={Path}", method, path);
             await WriteUnauthorizedAsync(context, "Chave de API inválida.", securityOptions.ApiKeyHeader);
             return;
         }
+
+        var requiredScope = ResolveRequiredScope(method, path);
+        if (requiredScope is not null && !matched.Scopes.Contains(requiredScope))
+        {
+            logger?.LogWarning("AuthDenied Reason=scope_denied ClientId={ClientId} RequiredScope={RequiredScope} Method={Method} Path={Path}", matched.ClientId, requiredScope, method, path);
+            await WriteForbiddenAsync(context, requiredScope);
+            return;
+        }
+
+        logger?.LogInformation("AuthSuccess ClientId={ClientId} RequiredScope={RequiredScope} Method={Method} Path={Path}", matched.ClientId, requiredScope ?? "-", method, path);
     }
 
     await next();
@@ -214,6 +237,92 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 
 app.Run();
+
+static IReadOnlyList<ApiKeyCredential> BuildApiKeyCredentials(SecurityOptions options)
+{
+    var allScopes = new[] { "frete:calcular", "frete:consultar" };
+    var knownScopes = new HashSet<string>(allScopes, StringComparer.Ordinal);
+    var credentials = new List<ApiKeyCredential>();
+
+    // Compatibilidade: chave única legada (Security:ApiKey) segue válida com todos os escopos.
+    if (!string.IsNullOrWhiteSpace(options.ApiKey))
+    {
+        credentials.Add(new ApiKeyCredential(
+            "legacy",
+            SHA256.HashData(Encoding.UTF8.GetBytes(options.ApiKey)),
+            allScopes,
+            Active: true,
+            ExpiresAt: null));
+    }
+
+    foreach (var client in options.ApiKeys ?? [])
+    {
+        if (string.IsNullOrWhiteSpace(client.Id))
+        {
+            throw new InvalidOperationException("Security:ApiKeys[].Id é obrigatório para cada chave de cliente.");
+        }
+
+        if (string.IsNullOrWhiteSpace(client.Key))
+        {
+            throw new InvalidOperationException($"Security:ApiKeys[{client.Id.Trim()}].Key é obrigatória.");
+        }
+
+        var scopes = client.Scopes ?? [];
+        foreach (var scope in scopes)
+        {
+            if (!knownScopes.Contains(scope))
+            {
+                throw new InvalidOperationException($"Escopo desconhecido '{scope}' para o cliente '{client.Id.Trim()}'. Escopos válidos: {string.Join(", ", allScopes)}.");
+            }
+        }
+
+        credentials.Add(new ApiKeyCredential(
+            client.Id.Trim(),
+            SHA256.HashData(Encoding.UTF8.GetBytes(client.Key)),
+            [.. scopes],
+            client.Active,
+            client.ExpiresAt));
+    }
+
+    var now = DateTimeOffset.UtcNow;
+    if (credentials.All(c => !c.Active || IsExpired(c, now)))
+    {
+        throw new InvalidOperationException("Nenhuma chave de API ativa: defina Security__ApiKey ou ao menos uma Security__ApiKeys__*__Key ativa e não expirada.");
+    }
+
+    return credentials;
+}
+
+static bool IsExpired(ApiKeyCredential credential, DateTimeOffset now)
+    => credential.ExpiresAt is { } expiresAt && expiresAt <= now;
+
+static string? ResolveRequiredScope(string method, string path)
+{
+    if (HttpMethods.IsPost(method) && path.Equals("/api/v1/operacoes-frete/calcular-tributacao", StringComparison.OrdinalIgnoreCase))
+    {
+        return "frete:calcular";
+    }
+
+    if (HttpMethods.IsGet(method) && path.StartsWith("/api/v1/operacoes-frete/", StringComparison.OrdinalIgnoreCase))
+    {
+        return "frete:consultar";
+    }
+
+    return null;
+}
+
+static async Task WriteForbiddenAsync(HttpContext context, string requiredScope)
+{
+    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+    context.Response.ContentType = "application/problem+json";
+    await context.Response.WriteAsJsonAsync(new
+    {
+        type = "about:blank",
+        title = "Não autorizado",
+        status = StatusCodes.Status403Forbidden,
+        detail = $"Chave válida, mas sem acesso ao escopo necessário: {requiredScope}."
+    });
+}
 
 static async Task WriteUnauthorizedAsync(HttpContext context, string detail, string apiKeyHeader)
 {
@@ -315,6 +424,22 @@ internal sealed class SecurityOptions
 {
     public string ApiKeyHeader { get; set; } = "X-Api-Key";
     public string ApiKey { get; set; } = string.Empty;
+    public List<ApiKeyClientOptions> ApiKeys { get; set; } = [];
     public int RateLimitPermitLimit { get; set; } = 60;
     public int RateLimitWindowSeconds { get; set; } = 30;
 }
+
+/// <summary>
+/// Credencial de um cliente (rotação = nova entrada ativa + antiga inativa/expirada).
+/// Id pode se repetir entre entradas do mesmo cliente; cada entrada é uma chave.
+/// </summary>
+internal sealed class ApiKeyClientOptions
+{
+    public string Id { get; set; } = string.Empty;
+    public string Key { get; set; } = string.Empty;
+    public List<string> Scopes { get; set; } = [];
+    public bool Active { get; set; } = true;
+    public DateTimeOffset? ExpiresAt { get; set; }
+}
+
+internal sealed record ApiKeyCredential(string ClientId, byte[] KeyHash, IReadOnlyList<string> Scopes, bool Active, DateTimeOffset? ExpiresAt);
