@@ -13,9 +13,9 @@
 - Persistência: `FulanosDbContext`, migration inicial `20261218105330_InitialOperacoesFrete`, `dotnet-ef` no manifesto local e startup com `MigrateAsync` (baseline automático para bancos criados antes por `EnsureCreated`).
 - Health: `/health` (liveness) e `/health/ready` (SQL Server + calculadora oficial reais, com versão da calculadora), ambos públicos.
 - Segurança: API key obrigatória em `/api` (legada única e/ou chaves por cliente com escopos `frete:calcular`/`frete:consultar`) e rate limit distribuído em Redis (fallback em memória), partição por hash.
-- Testes Playwright exclusivos: `tests/playwright` (23 cenários, incluindo assertão da versão pinada da calculadora).
+- Testes Playwright exclusivos: `tests/playwright` (25 cenários, incluindo assertão da versão pinada da calculadora e auditoria persistida).
 - CI: `.github/workflows/ci.yml` (build .NET + Docker SQL/calculadora/Redis + espera de serviços + Playwright + artefato de relatório).
-- Documentação: requisitos, regras, plano, matriz, riscos, limitações, ADRs 0001-0009, README.
+- Documentação: requisitos, regras, plano, matriz, riscos, limitações, ADRs 0001-0010, README.
 
 ## Validações reais executadas
 - Build .NET Release: **0 avisos / 0 erros**.
@@ -66,6 +66,6 @@
 ## Próximo passo imediato
 1. Merge do incremento #6 (monitoramento de versão) somente com autorização; manter `main` protegida.
 2. Avaliar bump da calculadora quando houver tag/release confiável (assertão `@monitor` sinaliza mudança remota).
-3. Evolução futura opcional: auditoria persistida em banco (hoje por log, ADR-0008).
+3. Auditoria de auth persistida em banco (ADR-0010) implementada nesta branch; retenção/LGPD a definir pelo ambiente.
 4. Ampliar cobertura fiscal somente com nova evidência real (não assumir `cClassTrib`/NCM/alíquotas).
 5. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.
