@@ -25,6 +25,7 @@ builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["dependencia"])
     .AddCheck<CalculadoraFiscalHealthCheck>("calculadora-fiscal", tags: ["dependencia"]);
 
+var demoEnabled = builder.Configuration.GetValue<bool>("Demo:Enabled");
 var openApiEnabled = builder.Configuration.GetValue<bool>("OpenApi:Enabled");
 
 var securityOptions = builder.Configuration.GetSection("Security").Get<SecurityOptions>() ?? new SecurityOptions();
@@ -128,6 +129,43 @@ app.Use(async (context, next) =>
 });
 
 app.UseRateLimiter();
+
+// Demo HTML opcional (mesma origem da API, sem CORS). Habilitado por config/Development.
+if (app.Environment.IsDevelopment() || demoEnabled)
+{
+    var demoIndex = Path.Combine(AppContext.BaseDirectory, "demo", "api-tester.html");
+    app.MapGet("/demo", () => Results.Redirect("/demo/api-tester.html")).ExcludeFromDescription();
+    app.MapGet("/demo/", () => Results.Redirect("/demo/api-tester.html")).ExcludeFromDescription();
+    app.MapGet("/demo/api-tester.html", async context =>
+    {
+        if (!File.Exists(demoIndex))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            context.Response.ContentType = "application/problem+json";
+            await context.Response.WriteAsJsonAsync(new { title = "Demo indisponível", status = 404, detail = "Arquivo demo/api-tester.html não encontrado no ambiente." });
+            return;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.Headers.CacheControl = "no-store";
+        await context.Response.SendFileAsync(demoIndex);
+    }).ExcludeFromDescription();
+
+    app.MapGet("/demo/calc/versao", async (ICalculadoraFiscalGateway gateway, CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            var versao = await gateway.ObterVersaoAsync(cancellationToken);
+            return versao is null
+                ? Results.Problem("Calculadora fiscal indisponível.", statusCode: StatusCodes.Status503ServiceUnavailable)
+                : Results.Ok(versao);
+        }
+        catch
+        {
+            return Results.Problem("Calculadora fiscal indisponível.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }).ExcludeFromDescription();
+}
 
 app.MapControllers().RequireRateLimiting("api");
 // Liveness: não consulta dependências para não transformar falha externa em reinício da API.
