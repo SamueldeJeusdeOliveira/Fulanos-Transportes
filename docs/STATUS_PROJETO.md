@@ -3,19 +3,19 @@
 > Atualize este arquivo ao final de cada etapa relevante. Objetivo: evitar perda de contexto.
 
 ## Última atualização
-- Data: 2026-12-21
-- Branch: `main` sincronizada com `origin/main` em `47699ef` (PR #6 mesclado); este handoff é atualizado em branch docs dedicada.
-- Estado: MVP funcional; PR #6 mesclado em `47699ef`; autenticação por API key + rate limit ativos com health público, ADR-0006, 12 cenários Playwright locais e CI verde. Demo HTML local adicionado para testar/demonstrar requisições.
+- Data: 2026-12-23
+- Branch: `feat/monitor-versao-calculadora` (incremento #6 a partir de `main` em `2b1dcfb`).
+- Estado: MVP funcional; PRs #7–#11 mesclados (handoff/demo, OpenAPI+401, demo mesma origem, Redis, auth por cliente). Suíte Playwright com 20 cenários no CI.
 
 ## O que já existe
 - Infra/Docker: `docker-compose.yml` (SQL Server 2022 + calculadora fiscal oficial) e `docker/calculadora-fiscal/Dockerfile` com refs pinadas por padrão.
 - API .NET (MVP): `src/FulanosTransportes.Domain|Application|Infrastructure|Api`.
 - Persistência: `FulanosDbContext`, migration inicial `20261218105330_InitialOperacoesFrete`, `dotnet-ef` no manifesto local e startup com `MigrateAsync` (baseline automático para bancos criados antes por `EnsureCreated`).
 - Health: `/health` (liveness) e `/health/ready` (SQL Server + calculadora oficial reais, com versão da calculadora), ambos públicos.
-- Segurança mínima: API key obrigatória em `/api` via header configurável e rate limit por chave/IP.
-- Testes Playwright exclusivos: `tests/playwright` (12 cenários).
-- CI: `.github/workflows/ci.yml` (build .NET + Docker + espera de serviços + Playwright + artefato de relatório).
-- Documentação: requisitos, regras, plano, matriz, riscos, limitações, ADRs 0001-0006, README.
+- Segurança: API key obrigatória em `/api` (legada única e/ou chaves por cliente com escopos `frete:calcular`/`frete:consultar`) e rate limit distribuído em Redis (fallback em memória), partição por hash.
+- Testes Playwright exclusivos: `tests/playwright` (23 cenários, incluindo assertão da versão pinada da calculadora).
+- CI: `.github/workflows/ci.yml` (build .NET + Docker SQL/calculadora/Redis + espera de serviços + Playwright + artefato de relatório).
+- Documentação: requisitos, regras, plano, matriz, riscos, limitações, ADRs 0001-0009, README.
 
 ## Validações reais executadas
 - Build .NET Release: **0 avisos / 0 erros**.
@@ -56,16 +56,16 @@
 ## Riscos/alertas pendentes (transparentes)
 - [ ] Histórico git anterior contém senha de exemplo hardcoded removida depois (não reescrever histórico sem autorização).
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir `cClassTrib`/NCM/alíquotas).
-- [ ] Monitorar `1.7.3-a286b4b3` reportado como remoto da calculadora; atualizar apenas com tag/release confiável + evidência.
-- [ ] Demo HTML usa proxy local para evitar CORS; decidir CORS/hospedagem se virar ferramenta oficial.
-- [ ] OpenAPI indisponível em Release (`MapOpenApi` só em Development).
-- [ ] Respostas 401 não enviam `WWW-Authenticate`.
-- [ ] Rate limit em memória por instância e partição com chave em claro; evoluir para store distribuído + hash.
-- [ ] Autenticação de API key única (sem rotação/escopo/auditoria).
+- [ ] Bump da calculadora quando houver tag/release confiável: remoto `1.7.3-a286b4b3` monitorado por assertão Playwright (ADR-0009); atualizar refs/expectativas apenas com rebuild + evidência.
+- [x] Demo HTML servido pela própria API em `/demo` (mesma origem, sem CORS) — PR #9.
+- [x] OpenAPI em Release sob config (`OpenApi:Enabled`) — PR #8.
+- [x] Respostas 401 com `WWW-Authenticate` — PR #8.
+- [x] Rate limit distribuído em Redis + partição com hash — PR #10 (ADR-0007).
+- [x] Auth por cliente (múltiplas chaves, escopos, rotação/expiração, auditoria por log) — PR #11 (ADR-0008).
 
 ## Próximo passo imediato
-1. Abrir PR docs-only deste handoff + demo (somente com autorização) e manter `main` protegida.
-2. Incremento 2: habilitar OpenAPI em Release sob config e adicionar `WWW-Authenticate` no 401, com testes Playwright.
-3. Incremento 3+: avaliar CORS/hospedagem da UI, rate limit distribuído/hash, auth por cliente/rotação/auditoria.
+1. Merge do incremento #6 (monitoramento de versão) somente com autorização; manter `main` protegida.
+2. Avaliar bump da calculadora quando houver tag/release confiável (assertão `@monitor` sinaliza mudança remota).
+3. Evolução futura opcional: auditoria persistida em banco (hoje por log, ADR-0008).
 4. Ampliar cobertura fiscal somente com nova evidência real (não assumir `cClassTrib`/NCM/alíquotas).
 5. Manter o cofre `cofre-desenvovimento-testes/docs/PROJETOS/Fulanos-Transportes.md` sincronizado com este handoff.

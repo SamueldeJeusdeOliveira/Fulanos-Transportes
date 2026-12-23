@@ -23,6 +23,10 @@ jobs:
       Demo__Enabled: 'true'
       OpenApi__Enabled: 'true'
       Redis__ConnectionString: localhost:6379
+      PLAYWRIGHT_CALC_VERSAO_APP: 1.0.2
+      PLAYWRIGHT_CALC_VERSAO_DB: V0074
+      PLAYWRIGHT_CALC_REMOTE_VERSION: 1.7.3-a286b4b3
+      PLAYWRIGHT_CALC_FISCAL_URL: http://localhost:8082
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-dotnet@v6.1.0
