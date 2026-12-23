@@ -30,7 +30,7 @@ pre{margin:0;max-height:380px;overflow:auto;padding:14px;border-radius:8px;backg
 <div class="wrap">
   <header>
     <h1>Fulanos Transportes</h1>
-    <p>Testador de requisições da API. Servido pelo proxy local para evitar CORS.</p>
+    <p>Testador de requisições da API. Funciona na mesma origem da API (<code>/demo</code>) ou pelo proxy local.</p>
   </header>
 
   <section class="card">
@@ -40,7 +40,7 @@ pre{margin:0;max-height:380px;overflow:auto;padding:14px;border-radius:8px;backg
       <label>Chave de API<input id="apiKey" value="dev-local-api-key" spellcheck="false"></label>
       <label>ID da última operação<input id="operacaoId" placeholder="preenchido ao calcular" spellcheck="false"></label>
     </div>
-    <p class="hint">Rotas relativas: <code>/health</code>, <code>/api/…</code> e <code>/calc/…</code> passam pelo proxy.</p>
+    <p class="hint">Rotas relativas à origem atual: <code>/health</code> e <code>/api/…</code>. A versão da calculadora usa <code>/demo/calc/versao</code> (API) ou <code>/calc/…</code> (proxy local).</p>
   </section>
 
   <section class="card">
@@ -48,7 +48,7 @@ pre{margin:0;max-height:380px;overflow:auto;padding:14px;border-radius:8px;backg
     <div class="actions" id="g-health">
       <button data-p="/health" data-l="GET /health">/health</button>
       <button data-p="/health/ready" data-l="GET /health/ready">/health/ready</button>
-      <button data-p="/calc/api/versao" data-l="GET calc/versao">calc /api/versao</button>
+      <button id="btnCalcVersao">calc /api/versao</button>
       <button data-p="/openapi/v1.json" data-l="GET /openapi">/openapi/v1.json</button>
     </div>
   </section>
@@ -146,7 +146,7 @@ async function run(label, path, opts) {
     if (r.body && r.body.operacaoId) $('operacaoId').value = r.body.operacaoId;
     return r;
   } catch (e) {
-    show(label, 0, { erro: String(e), dica: 'O proxy local está rodando?' }, 0);
+    show(label, 0, { erro: String(e), dica: 'A API (ou o proxy local) está rodando?' }, 0);
   }
 }
 
@@ -171,6 +171,8 @@ const actions = {
   }
 };
 
+const calcVersaoPath = location.pathname.startsWith('/demo') ? '/demo/calc/versao' : '/calc/api/versao';
+$('btnCalcVersao').addEventListener('click', () => run('GET calc/versao', calcVersaoPath));
 $('g-health').addEventListener('click', (e) => {
   const b = e.target.closest('[data-p]'); if (b) run(b.dataset.l, b.dataset.p);
 });
