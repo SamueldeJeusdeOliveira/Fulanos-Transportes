@@ -22,6 +22,7 @@ jobs:
       API_KEY: ci-test-api-key
       Demo__Enabled: 'true'
       OpenApi__Enabled: 'true'
+      Redis__ConnectionString: localhost:6379
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-dotnet@v6.1.0
@@ -35,8 +36,17 @@ jobs:
         run: dotnet restore FulanosTransportes.slnx
       - name: Build .NET (Release)
         run: dotnet build FulanosTransportes.slnx -c Release --no-restore
-      - name: Subir SQL Server e calculadora oficial
-        run: docker compose up -d --build sqlserver calculadora-fiscal
+      - name: Subir SQL Server, calculadora oficial e Redis
+        run: docker compose up -d --build sqlserver calculadora-fiscal redis
+      - name: Aguardar Redis
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose exec -T redis redis-cli ping >/dev/null 2>&1; then
+              echo "redis-ready"; exit 0
+            fi
+            sleep 2
+          done
+          echo "redis-timeout"; docker compose logs redis; exit 1
       - name: Aguardar SQL Server
         run: |
           for i in $(seq 1 60); do

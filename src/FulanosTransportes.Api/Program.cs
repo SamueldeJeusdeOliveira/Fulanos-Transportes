@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
+using FulanosTransportes.Api.RateLimiting;
 using FulanosTransportes.Application.Interfaces;
 using FulanosTransportes.Application.UseCases;
 using FulanosTransportes.Infrastructure;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +37,18 @@ if (string.IsNullOrWhiteSpace(securityOptions.ApiKey))
 }
 
 builder.Services.AddSingleton(securityOptions);
+
+// Rate limit distribuído em Redis quando configurado; sem Redis, usa o limiter em memória do framework.
+var redisConnectionString = builder.Configuration["Redis:ConnectionString"];
+IConnectionMultiplexer? redisMultiplexer = null;
+if (!string.IsNullOrWhiteSpace(redisConnectionString))
+{
+    var redisOptions = ConfigurationOptions.Parse(redisConnectionString);
+    redisOptions.AbortOnConnectFail = false;
+    redisMultiplexer = await ConnectionMultiplexer.ConnectAsync(redisOptions);
+    builder.Services.AddSingleton(redisMultiplexer);
+}
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -61,11 +75,28 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("api", httpContext =>
     {
         var apiKey = httpContext.Request.Headers[securityOptions.ApiKeyHeader].FirstOrDefault();
-        var partitionKey = !string.IsNullOrWhiteSpace(apiKey)
+        var rawPartition = !string.IsNullOrWhiteSpace(apiKey)
             ? $"key:{apiKey}"
             : $"ip:{httpContext.Connection.RemoteIpAddress}";
+        // Hash da partição: a chave de API em claro nunca é usada como chave de partição/Redis.
+        var partitionHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawPartition)));
 
-        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+        if (redisMultiplexer is not null)
+        {
+            var redisKey = $"ratelimit:api:{partitionHash}:p{securityOptions.RateLimitPermitLimit}w{securityOptions.RateLimitWindowSeconds}";
+            var logger = httpContext.RequestServices.GetService<ILogger<RedisFixedWindowRateLimiter>>();
+            return RateLimitPartition.Get(partitionHash, _ => new RedisFixedWindowRateLimiter(
+                redisMultiplexer,
+                redisKey,
+                new RedisFixedWindowRateLimiterOptions
+                {
+                    PermitLimit = securityOptions.RateLimitPermitLimit,
+                    Window = TimeSpan.FromSeconds(securityOptions.RateLimitWindowSeconds)
+                },
+                logger));
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(partitionHash, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = securityOptions.RateLimitPermitLimit,
             Window = TimeSpan.FromSeconds(securityOptions.RateLimitWindowSeconds),

@@ -41,7 +41,26 @@
       - fulanos-network
     restart: unless-stopped
 
+  redis:
+    image: redis:7.4-alpine
+    container_name: fulanos-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - fulanos-network
+    restart: unless-stopped
+
 volumes:
+  redis_data:
   sqlserver_data:
     name: fulanos-sqlserver-data
 
