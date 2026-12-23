@@ -16,7 +16,7 @@ partial class FulanosDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218105330_InitialOperacoesFrete";
+    public override string LastMigrationId => "20261223183322_AuditoriaAuthPersistida";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -147,6 +147,60 @@ partial class FulanosDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OperacaoIdExterno");
 
                 b.ToTable("OperacoesFrete");
+            });
+
+        modelBuilder.Entity("FulanosTransportes.Domain.Entities.RegistroAuditoriaAuth", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ClientId")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<DateTime>("OccurredAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Path")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("RemoteIp")
+                    .HasMaxLength(45)
+                    .HasColumnType("nvarchar(45)");
+
+                b.Property<string>("RequiredScope")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("Result")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<int>("StatusCode")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ClientId");
+
+                b.HasIndex("OccurredAtUtc");
+
+                b.ToTable("RegistrosAuditoriaAuth");
             });
 #pragma warning restore 612, 618
     }

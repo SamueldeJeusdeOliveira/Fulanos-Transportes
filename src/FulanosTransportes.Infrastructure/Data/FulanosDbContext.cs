@@ -7,6 +7,7 @@ public sealed class FulanosDbContext : DbContext
 {
     public FulanosDbContext(DbContextOptions<FulanosDbContext> options) : base(options) { }
     public DbSet<OperacaoFrete> OperacoesFrete => Set<OperacaoFrete>();
+    public DbSet<RegistroAuditoriaAuth> RegistrosAuditoriaAuth => Set<RegistroAuditoriaAuth>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,5 +36,18 @@ public sealed class FulanosDbContext : DbContext
         e.Property(x => x.TotalTributos).HasPrecision(18, 2);
         e.HasIndex(x => x.OperacaoIdExterno);
         e.HasIndex(x => x.CreatedAtUtc);
+
+        var a = modelBuilder.Entity<RegistroAuditoriaAuth>();
+        a.ToTable("RegistrosAuditoriaAuth");
+        a.HasKey(x => x.Id);
+        a.Property(x => x.ClientId).HasMaxLength(120).IsRequired();
+        a.Property(x => x.Result).HasConversion<string>().HasMaxLength(20).IsRequired();
+        a.Property(x => x.Reason).HasMaxLength(30).IsRequired();
+        a.Property(x => x.RequiredScope).HasMaxLength(50);
+        a.Property(x => x.Method).HasMaxLength(10).IsRequired();
+        a.Property(x => x.Path).HasMaxLength(500).IsRequired();
+        a.Property(x => x.RemoteIp).HasMaxLength(45);
+        a.HasIndex(x => x.OccurredAtUtc);
+        a.HasIndex(x => x.ClientId);
     }
 }

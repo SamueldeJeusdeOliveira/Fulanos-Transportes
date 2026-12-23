@@ -4,6 +4,8 @@ using System.Threading.RateLimiting;
 using FulanosTransportes.Api.RateLimiting;
 using FulanosTransportes.Application.Interfaces;
 using FulanosTransportes.Application.UseCases;
+using FulanosTransportes.Domain.Entities;
+using FulanosTransportes.Domain.Enums;
 using FulanosTransportes.Infrastructure;
 using FulanosTransportes.Infrastructure.Data;
 using FulanosTransportes.Infrastructure.HealthChecks;
@@ -141,10 +143,12 @@ app.Use(async (context, next) =>
         var logger = context.RequestServices.GetService<ILogger<Program>>();
         var method = context.Request.Method;
         var path = context.Request.Path.Value ?? string.Empty;
+        var requiredScope = ResolveRequiredScope(method, path);
 
         if (!context.Request.Headers.TryGetValue(securityOptions.ApiKeyHeader, out var providedApiKey))
         {
             logger?.LogWarning("AuthDenied Reason=missing_header Method={Method} Path={Path}", method, path);
+            await RegistrarAuditoriaAsync(context, logger, string.Empty, ResultadoAuditoriaAuth.Denied, "missing_header", requiredScope, StatusCodes.Status401Unauthorized);
             await WriteUnauthorizedAsync(context, "Cabeçalho de autenticação ausente.", securityOptions.ApiKeyHeader);
             return;
         }
@@ -164,19 +168,33 @@ app.Use(async (context, next) =>
         if (matched is null)
         {
             logger?.LogWarning("AuthDenied Reason=invalid_key Method={Method} Path={Path}", method, path);
+            await RegistrarAuditoriaAsync(context, logger, string.Empty, ResultadoAuditoriaAuth.Denied, "invalid_key", requiredScope, StatusCodes.Status401Unauthorized);
             await WriteUnauthorizedAsync(context, "Chave de API inválida.", securityOptions.ApiKeyHeader);
             return;
         }
 
-        var requiredScope = ResolveRequiredScope(method, path);
         if (requiredScope is not null && !matched.Scopes.Contains(requiredScope))
         {
             logger?.LogWarning("AuthDenied Reason=scope_denied ClientId={ClientId} RequiredScope={RequiredScope} Method={Method} Path={Path}", matched.ClientId, requiredScope, method, path);
+            await RegistrarAuditoriaAsync(context, logger, matched.ClientId, ResultadoAuditoriaAuth.Denied, "scope_denied", requiredScope, StatusCodes.Status403Forbidden);
             await WriteForbiddenAsync(context, requiredScope);
             return;
         }
 
         logger?.LogInformation("AuthSuccess ClientId={ClientId} RequiredScope={RequiredScope} Method={Method} Path={Path}", matched.ClientId, requiredScope ?? "-", method, path);
+
+        try
+        {
+            await next();
+        }
+        catch
+        {
+            await RegistrarAuditoriaAsync(context, logger, matched.ClientId, ResultadoAuditoriaAuth.Success, "authenticated", requiredScope, StatusCodes.Status500InternalServerError);
+            throw;
+        }
+
+        await RegistrarAuditoriaAsync(context, logger, matched.ClientId, ResultadoAuditoriaAuth.Success, "authenticated", requiredScope, context.Response.StatusCode);
+        return;
     }
 
     await next();
@@ -240,7 +258,7 @@ app.Run();
 
 static IReadOnlyList<ApiKeyCredential> BuildApiKeyCredentials(SecurityOptions options)
 {
-    var allScopes = new[] { "frete:calcular", "frete:consultar" };
+    var allScopes = new[] { "frete:calcular", "frete:consultar", "auditoria:consultar" };
     var knownScopes = new HashSet<string>(allScopes, StringComparer.Ordinal);
     var credentials = new List<ApiKeyCredential>();
 
@@ -308,8 +326,45 @@ static string? ResolveRequiredScope(string method, string path)
         return "frete:consultar";
     }
 
+    if (HttpMethods.IsGet(method) && path.StartsWith("/api/v1/auditoria", StringComparison.OrdinalIgnoreCase))
+    {
+        return "auditoria:consultar";
+    }
+
     return null;
 }
+
+static async Task RegistrarAuditoriaAsync(HttpContext context, ILogger? logger, string clientId, ResultadoAuditoriaAuth result, string reason, string? requiredScope, int statusCode)
+{
+    try
+    {
+        var repo = context.RequestServices.GetService<IAuditoriaAuthRepository>();
+        if (repo is null)
+        {
+            return;
+        }
+
+        var registro = new RegistroAuditoriaAuth(
+            DateTime.UtcNow,
+            Truncar(clientId, 120),
+            result,
+            Truncar(reason, 30),
+            requiredScope is null ? null : Truncar(requiredScope, 50),
+            Truncar(context.Request.Method, 10),
+            Truncar(context.Request.Path.Value ?? string.Empty, 500),
+            context.Connection.RemoteIpAddress?.ToString(),
+            statusCode);
+        await repo.RegistrarAsync(registro, context.RequestAborted);
+    }
+    catch (Exception ex)
+    {
+        // Auditoria persistida é best-effort: falha de escrita não muda o desfecho da requisição.
+        logger?.LogError(ex, "Falha ao persistir auditoria de auth (fail-open).");
+    }
+}
+
+static string Truncar(string value, int maxLength)
+    => value.Length <= maxLength ? value : value[..maxLength];
 
 static async Task WriteForbiddenAsync(HttpContext context, string requiredScope)
 {

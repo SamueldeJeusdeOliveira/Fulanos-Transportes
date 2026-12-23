@@ -16,6 +16,7 @@ public static class DependencyInjection
 
         services.AddDbContext<FulanosDbContext>(opt => opt.UseSqlServer(cs));
         services.AddScoped<IOperacaoFreteRepository, OperacaoFreteRepository>();
+        services.AddScoped<IAuditoriaAuthRepository, AuditoriaAuthRepository>();
 
         var baseUrl = configuration["CalculadoraFiscal:BaseUrl"] ?? "http://localhost:8082";
         var timeoutMs = int.TryParse(configuration["CalculadoraFiscal:TimeoutMs"], out var t) ? t : 10000;

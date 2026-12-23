@@ -82,7 +82,10 @@ async function iniciarApiComClientes(): Promise<void> {
         'Security__ApiKeys__4__Key': 'chave-expirada',
         'Security__ApiKeys__4__Scopes__0': 'frete:calcular',
         'Security__ApiKeys__4__Scopes__1': 'frete:consultar',
-        'Security__ApiKeys__4__ExpiresAt': '2020-01-01T00:00:00Z'
+        'Security__ApiKeys__4__ExpiresAt': '2020-01-01T00:00:00Z',
+        'Security__ApiKeys__5__Id': 'cliente-auditoria',
+        'Security__ApiKeys__5__Key': 'chave-cliente-auditoria',
+        'Security__ApiKeys__5__Scopes__0': 'auditoria:consultar'
       },
       windowsHide: true
     }
@@ -178,5 +181,32 @@ test.describe('Auth por cliente e escopos @security @api', () => {
     expect(tudo).toContain('scope_denied');
     expect(tudo).toContain('cliente-consulta');
     expect(tudo).not.toContain('chave-cliente-consulta');
+  });
+
+  test('cliente sem escopo de auditoria deve receber 403 em GET /api/v1/auditoria', async () => {
+    const ctx = await contextoComChave('chave-cliente-calculo');
+    const resp = await ctx.get('/api/v1/auditoria?take=10');
+    const body = await resp.json();
+    await ctx.dispose();
+
+    expect(resp.status()).toBe(403);
+    expect(body.detail).toContain('auditoria:consultar');
+  });
+
+  test('auditoria persistida deve listar eventos recentes com cliente e motivo', async () => {
+    const ctx = await contextoComChave('chave-cliente-auditoria');
+    const resp = await ctx.get('/api/v1/auditoria?take=50');
+    const body = await resp.json();
+    await ctx.dispose();
+
+    expect(resp.status()).toBe(200);
+    expect(Array.isArray(body)).toBe(true);
+    expect(body.length).toBeGreaterThan(0);
+
+    const negacao = body.find((x: any) => x.clientId === 'cliente-consulta' && x.reason === 'scope_denied');
+    expect(negacao).toBeTruthy();
+    expect(negacao.result).toBe('Denied');
+    expect(negacao.statusCode).toBe(403);
+    expect(body.some((x: any) => x.result === 'Success')).toBe(true);
   });
 });
