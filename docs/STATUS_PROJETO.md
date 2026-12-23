@@ -57,7 +57,7 @@
 - [ ] Histórico git anterior contém senha de exemplo hardcoded removida depois (não reescrever histórico sem autorização).
 - [ ] Expandir cobertura fiscal apenas com evidência real (não assumir `cClassTrib`/NCM/alíquotas).
 - [ ] Bump da calculadora quando houver tag/release confiável: remoto `1.7.3-a286b4b3` monitorado por assertão Playwright (ADR-0009); atualizar refs/expectativas apenas com rebuild + evidência.
-- [x] Demo HTML servido pela própria API em `/demo` (mesma origem, sem CORS) — PR #9.
+- [x] Demo HTML servido pela própria API em `/demo` (mesma origem, sem CORS) — PR #9. Executável `Testar-API.cmd` (raiz) + `docs/demo/testar-api.ps1` sobe Docker/API e abre o demo com clique duplo.
 - [x] OpenAPI em Release sob config (`OpenApi:Enabled`) — PR #8.
 - [x] Respostas 401 com `WWW-Authenticate` — PR #8.
 - [x] Rate limit distribuído em Redis + partição com hash — PR #10 (ADR-0007).
