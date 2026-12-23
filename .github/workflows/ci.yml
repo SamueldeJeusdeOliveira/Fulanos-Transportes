@@ -21,6 +21,7 @@ jobs:
       API_KEY_HEADER: X-Api-Key
       API_KEY: ci-test-api-key
       Demo__Enabled: 'true'
+      OpenApi__Enabled: 'true'
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-dotnet@v6.1.0
