@@ -1,4 +1,4 @@
-# Testar-API: sobe as dependencias (Docker), compila/inicia a API e abre o demo HTML no navegador.
+# Testar-API: verifica os requisitos da maquina, sobe as dependencias (Docker), compila/inicia a API e abre o demo HTML no navegador.
 # Uso manual:  powershell -ExecutionPolicy Bypass -File docs\demo\testar-api.ps1
 # Ou clique duplo em Testar-API.cmd (raiz do repositorio).
 # 'Continue' porque comandos nativos (docker/dotnet) escrevem em stderr em falhas
@@ -36,39 +36,14 @@ function Get-Cfg([string[]]$Names, [string]$Default) {
     return $Default
 }
 
-# --- 1. Docker ---------------------------------------------------------------
-Step 'Verificando o Docker...'
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Fail 'Comando docker nao encontrado. Instale o Docker Desktop e rode novamente.'
+# --- 1. Requisitos da maquina (verificar-requisitos.ps1) ----------------------
+Step 'Verificando os requisitos da maquina...'
+. (Join-Path $PSScriptRoot 'verificar-requisitos.ps1')
+$preflightOk = Invoke-VerificacaoRequisitos -RepoRoot $root
+if (-not $preflightOk) {
+    Fail 'Requisitos obrigatorios nao atendidos (veja os FAIL acima). Corrija-os e rode novamente.'
 }
-
-docker info *> $null
-if ($LASTEXITCODE -ne 0) {
-    $candidates = @(
-        "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe",
-        "${env:ProgramFiles(x86)}\Docker\Docker\Docker Desktop.exe",
-        "$env:LocalAppData\Docker\Docker Desktop.exe",
-        "$env:LocalAppData\Programs\Docker\Docker\Docker Desktop.exe"
-    )
-    $dockerExe = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-    if ($dockerExe) {
-        Step "Iniciando o Docker Desktop ($dockerExe)..."
-        Start-Process $dockerExe | Out-Null
-    } else {
-        Write-Host 'Docker parado e Docker Desktop nao encontrado nos caminhos padrao.' -ForegroundColor Yellow
-        Write-Host 'Inicie o Docker manualmente e rode este executavel novamente.'
-    }
-
-    $deadline = (Get-Date).AddSeconds(180)
-    $dockerOk = $false
-    while ((Get-Date) -lt $deadline) {
-        docker info *> $null
-        if ($LASTEXITCODE -eq 0) { $dockerOk = $true; break }
-        Start-Sleep -Seconds 5
-    }
-    if (-not $dockerOk) { Fail 'O Docker nao ficou pronto em 180s. Inicie-o manualmente e rode novamente.' }
-}
-Write-Host 'Docker OK.'
+Write-Host 'Requisitos OK (avisos, se houver, nao bloqueiam).' -ForegroundColor Green
 
 # --- 2. Configuracao (.env) --------------------------------------------------
 Step 'Carregando o .env...'
@@ -169,3 +144,4 @@ Write-Host 'Para parar TUDO (servicos Docker tambem):  docker compose down'
 Read-Host "`nPressione Enter para encerrar a API (os servicos Docker continuam no ar)"
 taskkill /PID $proc.Id /T /F *> $null
 Write-Host 'API encerrada.'
+exit 0
