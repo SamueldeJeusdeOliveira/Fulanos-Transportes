@@ -48,7 +48,7 @@ test.describe('Testador HTML (/demo) @ui @smoke', () => {
     await page.getByRole('button', { name: 'POST cálculo válido' }).click();
 
     // Assert
-    await expect(page.getByRole('status')).toContainText('200');
+    await expect(page.getByRole('status')).toContainText('201');
     await expect(page.getByLabel('ID da última operação')).not.toHaveValue('');
   });
 });
