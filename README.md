@@ -22,7 +22,31 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
 - Calculadora oficial Receita Federal `calculadora-rtc-simples-nacional` (Docker, perfil offline)
 - Testes automatizados: **Playwright + TypeScript** (exclusivo)
 
+## Arquitetura
+
+```mermaid
+flowchart LR
+  C["Cliente / Demo HTML (/demo)"] -->|HTTP + X-Api-Key| API["ASP.NET Core API (.NET 11)"]
+  PW["Playwright + TypeScript (25 cenários)"] -->|APIRequestContext| API
+  API --> SQL["SQL Server 2022 (Operações + Auditoria)"]
+  API --> REDIS["Redis (Rate Limit distribuído)"]
+  API --> CALC["Calculadora Oficial RF (Simples Nacional, pinada)"]
+```
+
+## Decisões arquiteturais (ADRs)
+- [ADR-0001](docs/ADR/0001-escopo-cte-simples-nacional.md) — Escopo CT-e 57 / Simples Nacional
+- [ADR-0002](docs/ADR/0002-stack-dotnet-sqlserver-docker.md) — Stack .NET + SQL Server + Docker
+- [ADR-0003](docs/ADR/0003-playwright-exclusivo-testes.md) — Playwright + TypeScript como suíte exclusiva
+- [ADR-0004](docs/ADR/0004-liveness-readiness.md) — Separação de liveness (`/health`) e readiness (`/health/ready`)
+- [ADR-0005](docs/ADR/0005-pinagem-calculadora-oficial.md) — Pinagem de refs da calculadora oficial
+- [ADR-0006](docs/ADR/0006-auth-rate-limit.md) — Autenticação por API Key e rate limit no MVP
+- [ADR-0007](docs/ADR/0007-rate-limit-redis-hash.md) — Rate limit distribuído em Redis com hash
+- [ADR-0008](docs/ADR/0008-auth-por-cliente.md) — Auth por cliente com escopos, rotação e expiração
+- [ADR-0009](docs/ADR/0009-monitoramento-versao-calculadora.md) — Monitoramento da versão remota da calculadora
+- [ADR-0010](docs/ADR/0010-auditoria-persistida.md) — Auditoria de decisões de auth persistida em banco
+
 ## Documentação
+- `docs/AVALIACAO_PORTFOLIO.md` (avaliação técnica, competências demonstradas e perguntas de entrevista)
 - `docs/LIMITACOES_INTEGRACAO_CALCULADORA_RF.md` (limitações observadas + mitigação)
 - `docs/REQUISITOS.md`
 - `docs/REGRAS_NEGOCIO.md`
