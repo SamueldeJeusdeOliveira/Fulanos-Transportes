@@ -3,9 +3,9 @@
 > Atualize este arquivo ao final de cada etapa relevante. Objetivo: evitar perda de contexto.
 
 ## Última atualização
-- Data: 2026-12-23
-- Branch: `feat/monitor-versao-calculadora` (incremento #6 a partir de `main` em `2b1dcfb`).
-- Estado: MVP funcional; PRs #7–#11 mesclados (handoff/demo, OpenAPI+401, demo mesma origem, Redis, auth por cliente). Suíte Playwright com 20 cenários no CI.
+- Data: 2026-12-24
+- Branch: `feat/launcher-testar-api` (PR #14 aberto, base `origin/main` em `4a82e65`, merge do PR #13).
+- Estado: MVP funcional; PRs #7–#13 mesclados (handoff/demo, OpenAPI+401, demo mesma origem, Redis, auth por cliente, monitoramento de versão e auditoria persistida). Suíte Playwright com **25 cenários em 8 arquivos**.
 
 ## O que já existe
 - Infra/Docker: `docker-compose.yml` (SQL Server 2022 + calculadora fiscal oficial) e `docker/calculadora-fiscal/Dockerfile` com refs pinadas por padrão.
