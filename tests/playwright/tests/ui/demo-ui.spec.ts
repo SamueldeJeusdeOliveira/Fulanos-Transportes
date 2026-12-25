@@ -3,6 +3,9 @@ import { test, expect } from '@playwright/test';
 const apiKey = process.env.API_KEY ?? 'dev-local-api-key';
 
 test.describe('Testador HTML (/demo) @ui @smoke', () => {
+  // Evita que o extraHTTPHeaders global (X-Api-Key) do playwright.config.ts
+  // seja injetado automaticamente pelo BrowserContext nas requisicoes fetch() da UI.
+  test.use({ extraHTTPHeaders: {} });
   test('deve renderizar controles principais com acessibilidade', async ({ page }) => {
     // Arrange / Act
     await page.goto('/demo/api-tester.html');
