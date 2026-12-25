@@ -32,6 +32,28 @@ API empresarial em **.NET/ASP.NET Core** para simular operação de frete rodovi
 - `docs/STATUS_PROJETO.md` (handoff/progresso)
 - `docs/ADR/` (decisões)
 
+## Testar a API rapidamente pelo navegador (HTML)
+Se você só quer rodar o projeto e testar os endpoints sem digitar comandos:
+
+1. Baixe ou clone o repositório e extraia em **qualquer pasta** (inclusive caminhos com espaços).
+2. Certifique-se de ter instalados no **Windows**:
+   - **Docker Desktop** (iniciado antes de rodar o executável, caso esteja instalado fora do caminho padrão)
+   - **.NET SDK 11+**
+   - **PowerShell 5.1+** (já vem no Windows)
+   - Conexão com a **internet na primeira execução** (para baixar imagens Docker e pacotes NuGet)
+3. Dê **clique duplo em `Testar-API.cmd`** na raiz do projeto.
+   - Se o Windows exibir um aviso de segurança por ter baixado o ZIP da internet, confirme **Executar mesmo assim**.
+   - O script chama `docs/demo/verificar-requisitos.ps1` para validar a máquina automaticamente. Se houver algum `[FAIL]`, ele para e explica o que corrigir.
+   - Se tudo estiver OK, ele sobe SQL Server, Redis e a calculadora fiscal, compila e inicia a API em `http://localhost:5080` e abre **`http://localhost:5080/demo`** no navegador.
+4. Na página HTML aberta no navegador, você pode testar os principais caminhos com um clique:
+   - **Configuração:** ajuste o header (`X-Api-Key`), a chave de API (padrão local `dev-local-api-key`) e acompanhe o `ID da última operação`.
+   - **Saúde e dependências:** `/health`, `/health/ready`, `calc /api/versao` e `/openapi/v1.json`.
+   - **Cálculo e consulta:** `POST cálculo válido`, `POST payload inválido`, `POST VSN-015`, `POST VSN-022`, `GET última operação` e `GET inexistente`.
+   - **Segurança:** sem chave (`401`), chave inválida (`401`) e esgotar rate limit (`429`, até 61 requisições).
+5. Ao terminar, volte à janela do terminal e pressione **Enter** para encerrar a API (os containers Docker continuam no ar; para pará-los, rode `docker compose down`).
+
+> **Observações para evitar problemas:** o launcher funciona em qualquer pasta no Windows, mas evite caminhos muito longos (> 260 caracteres) pois podem causar erro no `dotnet build`. Se o arquivo `.env` não existir, o script usa valores padrão de desenvolvimento automaticamente.
+
 ## Pré-requisitos
 - Docker Desktop / Docker Engine + Compose
 - .NET SDK 11+

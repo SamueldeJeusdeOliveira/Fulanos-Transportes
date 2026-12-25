@@ -75,13 +75,13 @@ pre{margin:0;max-height:380px;overflow:auto;padding:14px;border-radius:8px;backg
     <p class="hint">O teste de rate limit dispara 61 requisições; a cota pode ficar esgotada por até 30s.</p>
   </section>
 
-  <section class="card">
-    <h2>Resposta</h2>
-    <div class="bar">
+  <section class="card" aria-labelledby="h-resp">
+    <h2 id="h-resp">Resposta</h2>
+    <div class="bar" role="status" aria-live="polite">
       <span id="pill" class="pill">—</span>
       <span id="meta" class="meta">Nenhuma requisição enviada.</span>
     </div>
-    <pre id="out">Clique em um botão acima.</pre>
+    <pre id="out" aria-label="Corpo da resposta da API">Clique em um botão acima.</pre>
   </section>
 </div>
 
