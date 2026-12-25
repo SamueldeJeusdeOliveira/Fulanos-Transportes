@@ -44,7 +44,7 @@ async function iniciarApiComRateLimitBaixo(): Promise<{ proc: ChildProcess; base
 
   const proc = spawn(
     'dotnet',
-    ['run', '--project', 'src/FulanosTransportes.Api/FulanosTransportes.Api.csproj', '-c', 'Release', '--no-launch-profile'],
+    ['run', '--project', 'src/FulanosTransportes.Api/FulanosTransportes.Api.csproj', '-c', 'Release', '--no-build', '--no-launch-profile'],
     {
       cwd: repoRoot,
       env: {
