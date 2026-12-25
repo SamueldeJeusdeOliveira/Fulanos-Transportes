@@ -45,7 +45,7 @@ Se você só quer rodar o projeto e testar os endpoints sem digitar comandos:
    - Se o Windows exibir um aviso de segurança por ter baixado o ZIP da internet, confirme **Executar mesmo assim**.
    - O script chama `docs/demo/verificar-requisitos.ps1` para validar a máquina automaticamente. Se houver algum `[FAIL]`, ele para e explica o que corrigir.
    - Se tudo estiver OK, ele sobe SQL Server, Redis e a calculadora fiscal, compila e inicia a API em `http://localhost:5080` e abre **`http://localhost:5080/demo`** no navegador.
-4. Na página HTML aberta no navegador, você pode testar os principais caminhos com um clique:
+4. Na página HTML aberta no navegador, você pode testar as principais requisições com um clique:
    - **Configuração:** ajuste o header (`X-Api-Key`), a chave de API (padrão local `dev-local-api-key`) e acompanhe o `ID da última operação`.
    - **Saúde e dependências:** `/health`, `/health/ready`, `calc /api/versao` e `/openapi/v1.json`.
    - **Cálculo e consulta:** `POST cálculo válido`, `POST payload inválido`, `POST VSN-015`, `POST VSN-022`, `GET última operação` e `GET inexistente`.
