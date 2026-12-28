@@ -47,6 +47,8 @@ flowchart LR
 
 ## Documentação
 - `docs/AVALIACAO_PORTFOLIO.md` (avaliação técnica, competências demonstradas e perguntas de entrevista)
+- `docs/POLITICA_RETENCAO_AUDITORIA_LGPD.md` (política de retenção e privacidade da auditoria de auth)
+- `docs/evidencias/README.md` (evidências reais de CI e validação local)
 - `docs/LIMITACOES_INTEGRACAO_CALCULADORA_RF.md` (limitações observadas + mitigação)
 - `docs/REQUISITOS.md`
 - `docs/REGRAS_NEGOCIO.md`
