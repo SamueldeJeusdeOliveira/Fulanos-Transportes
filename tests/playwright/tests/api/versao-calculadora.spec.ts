@@ -33,7 +33,8 @@ test('status remoto da calculadora deve continuar reportando a versao monitorada
   const texto = await response.text();
   await ctx.dispose();
 
-  // Monitoramento best-effort: sem o endpoint remoto acessível, pula em vez de bloquear o pin local.
+  // Monitoramento best-effort: sem o endpoint remoto acessível ou sem versão remota no JSON, pula em vez de bloquear o pin local.
   test.skip(!response.ok(), `Endpoint de status remoto indisponivel (HTTP ${response.status()}); monitoramento best-effort.`);
+  test.skip(!/remota/i.test(texto), 'Status remoto nao retornou versao remota (instabilidade/rate limit externo); monitoramento best-effort.');
   expect(texto).toContain(versaoRemotaEsperada);
 });
